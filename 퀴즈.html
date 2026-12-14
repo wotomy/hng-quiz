@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한능검 보기 태그 퀴즈</title>
+<style>
+  :root { --bg:#f7f6f3; --card:#fff; --line:#e3e0da; --text:#222; --muted:#777; --ok:#1d7a46; --ok-bg:#e3f4ea; --no:#b23b3b; --no-bg:#f9e5e5; --accent:#2d5fa8; --tag:#6a3f8f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
+  header { display:flex; align-items:center; gap:16px; padding:16px 24px; border-bottom:1px solid var(--line); }
+  h1 { font-size:20px; margin:0; }
+  a.btn, button { font:inherit; font-size:14px; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; text-decoration:none; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  main { max-width:760px; margin:24px auto; padding:0 20px 40px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 24px; margin-bottom:16px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .sec { font-size:13px; color:var(--muted); font-weight:600; margin:18px 0 4px; padding-top:12px; border-top:1px solid var(--line); }
+  .sec:first-child { margin-top:0; padding-top:0; border-top:none; }
+  .row { margin:6px 0; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; min-height:34px; }
+  .row > .label { flex:none; width:80px; color:#555; }
+  .row > label { display:inline-flex; align-items:center; gap:4px; }
+  .row select { font:inherit; font-size:14px; height:32px; padding:0 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); }
+  .row .mini { margin-left:0; }
+  .fold { flex-basis:100%; margin:4px 0 6px; padding-left:88px; }
+  .fold .checks { max-width:100%; }
+  .sum { color:#333; }
+  .checks { display:inline-flex; flex-wrap:wrap; gap:6px 12px; max-width:calc(100% - 96px); }
+  .checks label { white-space:nowrap; display:inline-flex; align-items:center; gap:4px; }
+  .mini { font-size:12px; color:var(--accent); cursor:pointer; margin-left:6px; }
+  .muted { color:var(--muted); }
+  .progress { color:var(--muted); font-size:13px; margin-bottom:8px; display:flex; justify-content:space-between; }
+  .progress .mine { margin-left:10px; }
+  button.small { padding:4px 12px; font-size:13px; }
+  .ok-text { color:var(--ok); }
+  .no-text { color:var(--no); }
+  .stem { font-size:20px; line-height:1.5; font-weight:600; margin:4px 0 18px; }
+  .stem img { display:block; max-width:100%; max-height:300px; margin:0 auto; border:1px solid var(--line); border-radius:6px; }
+  .field { display:flex; align-items:flex-start; gap:12px; margin:10px 0; }
+  .field .name { width:88px; flex:none; padding-top:7px; font-weight:600; color:var(--tag); }
+  .field .body { flex:1; }
+  .field input[type=text] { width:100%; padding:7px 10px; font-size:15px; border:1px solid var(--line); border-radius:6px; }
+  .eras { display:flex; flex-wrap:wrap; gap:6px; }
+  .eras button { padding:5px 10px; font-size:13px; }
+  .eras button.sel { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .field.ok input, .eras.ok button.sel { border-color:var(--ok); }
+  .verdict { font-size:13px; margin-top:4px; }
+  .verdict.ok { color:var(--ok); }
+  .verdict.no { color:var(--no); }
+  .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+  .occ { border-top:1px solid var(--line); padding:8px 0; font-size:13px; }
+  .occ.cur { background:#f3f0fa; margin:0 -10px; padding:8px 10px; border-radius:6px; }
+  .badge.this { background:#e8e0f5; color:var(--tag); }
+  .qlink { color:var(--accent); text-decoration:none; }
+  .qlink:hover { text-decoration:underline; }
+  .occ .q { color:#444; margin-top:3px; }
+  .occ .orig { margin:3px 0 0 10px; padding-left:8px; border-left:3px solid var(--line); color:#222; }
+  .occ .asks { color:var(--tag); }
+  .badge { font-size:12px; padding:1px 7px; border-radius:10px; font-weight:600; }
+  .badge.ok { background:var(--ok-bg); color:var(--ok); }
+  .badge.no { background:var(--no-bg); color:var(--no); }
+  .score { font-size:28px; font-weight:700; }
+  .wrong { border-top:1px solid var(--line); padding:8px 0; }
+  .wrong .ans { font-size:13px; color:var(--tag); }
+  .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+  .row input.token { font:inherit; font-size:14px; height:32px; padding:0 8px; width:220px; border:1px solid var(--line); border-radius:6px; }
+  .sync-help { flex-basis:100%; padding-left:88px; font-size:13px; color:var(--muted); line-height:1.6; }
+  .sync-help a { color:var(--accent); }
+  @media (max-width:640px) {
+    header { padding:12px 16px; }
+    main { margin:12px auto; padding:0 10px 30px; }
+    .card { padding:16px; }
+    .row { gap:4px 8px; }
+    .row > .label { width:100%; font-size:13px; }
+    .fold, .sync-help { padding-left:0; }
+    .checks { max-width:100%; }
+    .mini { padding:6px 2px; font-size:13px; }
+    .row select, .row input.token, .field input[type=text] { font-size:16px; max-width:100%; }
+    .progress { flex-wrap:wrap; gap:2px 10px; }
+    .stem { font-size:18px; }
+    .field { flex-direction:column; gap:4px; }
+    .field .name { padding-top:0; }
+    .field .body { width:100%; }
+    .actions button { min-height:42px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>보기 태그 퀴즈</h1>
+  <a class="btn" href="보기_통계.html">← 보기 통계</a>
+  <span class="muted" id="syncMark" style="margin-left:auto;font-size:13px"></span>
+</header>
+<main id="app"></main>
+
+<script src="choices_index.js"></script>
+<script src="answer_aliases.js"></script>
+<script src="range_slider.js"></script>
+<script src="gist_sync.js"></script>
+<script src="content_store.js"></script>
+<script src="quiz_store.js"></script>
+<script>
+HngContent.start(function () {
+  const data = window.CHOICES_INDEX;
+  const app = document.getElementById('app');
+  if (!data) {
+    app.innerHTML = '<div class="card">choices_index.js 가 없어요. 이 폴더에서 <code>python build_index.py</code> 를 먼저 실행해 주세요.</div>';
+    return;
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const eras = data.eras || [];
+  const kinds = data.tag_kinds || [];
+  const allRounds = data.rounds.map(r => r.round);
+  const ERA_FIELD = '시대 구분';
+  // ---------- 기록 (브라우저에 저장, 키는 '보기 키|태그 종류') ----------
+  const WRONG = 'hng-quiz-wrong2', RIGHT = 'hng-quiz-right';
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (window.QuizStore) QuizStore.changed(); };
+  const loadWrong = () => load(WRONG), saveWrong = v => save(WRONG, v);
+  const loadRight = () => load(RIGHT), saveRight = v => save(RIGHT, v);
+  // 문제마다 지금까지 틀린 횟수 (맞혀도 줄지 않음)
+  const MISSES = 'hng-quiz-misses', SEEN = 'hng-quiz-seen';
+  const loadMisses = () => load(MISSES), saveMisses = v => save(MISSES, v);
+  const qkey = (item, kind) => item.key + '|' + kind;
+  const DONE = 2; // 이만큼 맞히면 다시 내지 않음 (틀리면 0부터 다시)
+
+  // ---------- 채점 ----------
+  const PREFIX = /^(고조선|부여|고구려|백제|신라|가야|발해|통일신라|고려|조선|후백제|태봉|후고구려|대한제국)/;
+  const SUFFIX = /(왕|정부|시대|대왕|여왕)$/;
+  function norm(s) {
+    return String(s).replace(/[\s·,.()'"「」『』\-~]/g, '').toLowerCase();
+  }
+  function forms(s) {
+    const n = norm(s), out = new Set([n]);
+    const noPre = n.replace(PREFIX, '');
+    if (noPre) out.add(noPre);
+    [...out].forEach(x => { const y = x.replace(SUFFIX, ''); if (y) out.add(y); });
+    return out;
+  }
+  // 같은 답으로 칠 것은 answer_aliases.js 에 적는다
+  const AL = window.ANSWER_ALIASES || { same: [], alsoAccept: {} };
+  function answerForms(a) {
+    const out = forms(a), n = norm(a);
+    const add = v => forms(v).forEach(f => out.add(f));
+    AL.same.forEach(g => { if (g.some(v => norm(v) === n)) g.forEach(add); });
+    Object.entries(AL.alsoAccept).forEach(([k, vs]) => { if (norm(k) === n) vs.forEach(add); });
+    (AL.dropPrefix || []).forEach(p => { const m = String(a).trim(); if (m.startsWith(p + ' ')) add(m.slice(p.length + 1)); });
+    return out;
+  }
+  function isCorrect(input, answers) {
+    if (!input.trim()) return false;
+    const got = forms(input);
+    return answers.some(a => [...answerForms(a)].some(f => got.has(f)));
+  }
+
+  // ---------- 시작 화면 ----------
+  const settings = {
+    eras: new Set(eras),
+    rounds: new Set(allRounds),
+    kinds: new Set(kinds.filter(k => k !== '시기' && k !== '사건')),
+    count: 10,
+    order: 'freq',
+    withEra: false, // 시대 구분은 문제로 내지 않음 (사용자 요청)
+    images: true,
+    wrongOnly: false,
+    skipDone: true, // 두 번 맞힌 문제 빼기
+    answeredOnly: false, // 정답 보기로 나온 적 있는 보기만
+  };
+
+  // 체크 항목이 많은 줄은 요약만 보이고, "설정하기"를 눌러야 펼쳐진다
+  const openGroups = new Set();
+  function summary(values, set, fmt) {
+    const on = values.filter(v => set.has(v));
+    if (on.length === values.length) return '전체';
+    if (!on.length) return '선택 안 함';
+    const off = values.filter(v => !set.has(v));
+    if (off.length <= 3) return off.map(fmt).join(', ') + ' 빼고 전체';
+    return on.length <= 6 ? on.map(fmt).join(', ') : `${values.length}개 중 ${on.length}개`;
+  }
+  function group(label, name, values, set, fmt = v => v) {
+    const open = openGroups.has(name);
+    return `<div class="row"><span class="label">${label}</span><span class="sum" data-sum="${name}">${esc(summary(values, set, fmt))}</span>
+      <span class="mini" data-toggle="${name}">${open ? '접기' : '설정하기'}</span>
+      <div class="fold" data-fold="${name}" ${open ? '' : 'hidden'}>${checks(name, values, set, fmt)}</div></div>`;
+  }
+  function checks(name, values, set, fmt = v => v) {
+    return `<span class="checks" data-group="${name}">${values.map(v =>
+      `<label><input type="checkbox" value="${esc(v)}" ${set.has(v) ? 'checked' : ''}> ${esc(fmt(v))}</label>`).join('')}
+      <span class="mini" data-all="${name}">모두</span><span class="mini" data-none="${name}">해제</span></span>`;
+  }
+
+  function fieldsFor(item) {
+    const f = [];
+    if (settings.withEra && item.era) f.push({ kind: ERA_FIELD, answers: [item.era] });
+    // 문제 하나 = 실제로 나온 문항 하나. 그 문항에 실린 보기 원문을 보여 주고, 그 문항이 묻는 태그를 맞힌다.
+    // 보기 문장에 답이 그대로 들어 있는 태그는 묻지 않는다 (예: "보안회가 ~" 의 단체: 보안회)
+    const given = (vs, t) => vs.some(v => [...forms(v)].some(x => x.length >= 2 && t.includes(x)));
+    item.occurrences.forEach(o => {
+      if (!o.asks || !o.tag || !o.tag.length || !settings.kinds.has(o.asks)) return;
+      if (!settings.rounds.has(o.round)) return;
+      if (item.type !== 'image' && given(o.tag, norm(o.original_text))) return;
+      f.push({ kind: o.asks, answers: o.tag, occ: o });
+    });
+    return f;
+  }
+
+  // 아직 맞히지 않은 문제(보기+태그)만. 틀렸던 것만 모드면 오답 기록에 있는 것만.
+  function remaining(item, right, wrong) {
+    return fieldsFor(item).filter(f => {
+      const k = qkey(item, f.kind);
+      if (settings.skipDone && (right[k] || 0) >= DONE) return false;
+      if (settings.wrongOnly && !wrong[k]) return false;
+      return true;
+    });
+  }
+
+  function pool() {
+    const wrong = loadWrong(), right = loadRight();
+    return data.items.filter(it => {
+      if (!settings.images && it.type === 'image') return false;
+      if (settings.order === 'freq' && it.count < 2) return false; // 자주 나온 보기 위주: 1번만 나온 보기는 뺀다
+      if (it.era && !settings.eras.has(it.era)) return false;
+      if (!it.rounds.some(r => settings.rounds.has(r))) return false;
+      if (settings.answeredOnly && !it.occurrences.some(o => o.is_answer && settings.rounds.has(o.round))) return false;
+      return remaining(it, right, wrong).length > 0;
+    });
+  }
+
+  function renderStart() {
+    const wrongN = Object.keys(loadWrong()).length;
+    const rv = Object.values(loadRight());
+    const rightN = rv.filter(v => v >= DONE).length, onceN = rv.filter(v => v < DONE).length;
+    app.innerHTML = `<div class="card">
+      <h3 class="sec">어떤 보기에서 낼까</h3>
+      ${group('시대', 'eras', eras, settings.eras)}
+      <div class="row"><span class="label">회차</span><span id="roundRange"></span></div>
+      <div class="row"><span class="label">보기 종류</span>
+        <label><input type="checkbox" id="images" ${settings.images ? 'checked' : ''}> 그림 보기 포함</label></div>
+      <div class="row"><span class="label">출제 이력</span>
+        <label><input type="checkbox" id="answeredOnly" ${settings.answeredOnly ? 'checked' : ''}> 정답 보기로 나온 적 있는 보기만</label></div>
+
+      <h3 class="sec">무엇을 맞힐까</h3>
+      ${group('맞힐 태그', 'kinds', kinds, settings.kinds)}
+
+      <h3 class="sec">내 기록</h3>
+      <div class="row"><span class="label">기기 연동</span>${syncRow()}</div>
+      <div class="row"><span class="label">기록 파일</span>${fileRow()}</div>
+      <div class="row"><span class="label">틀린 문제</span>
+        <label><input type="checkbox" id="wrongOnly" ${settings.wrongOnly ? 'checked' : ''}> 틀렸던 문제만 (${wrongN}개)</label>
+        ${wrongN ? '<span class="mini" id="clearWrong">오답 기록 지우기</span>' : ''}</div>
+      <div class="row"><span class="label">맞힌 문제</span>
+        <label><input type="checkbox" id="skipDone" ${settings.skipDone ? 'checked' : ''}> 두 번 맞힌 문제 빼기 (${rightN}개)</label>
+        <span class="muted">· 한 번 맞힌 문제 ${onceN}개</span>
+        ${rightN + onceN ? '<span class="mini" id="clearRight">맞힌 기록 지우기</span>' : ''}</div>
+
+      <h3 class="sec">어떻게 낼까</h3>
+      <div class="row"><span class="label">문제 수</span>
+        <select id="count">${[10, 20, 30, 50, 100, 0].map(n => `<option value="${n}" ${settings.count === n ? 'selected' : ''}>${n || '전체'}</option>`).join('')}</select></div>
+      <div class="row"><span class="label">순서</span>
+        <select id="order">
+          <option value="freq" ${settings.order === 'freq' ? 'selected' : ''}>자주 나온 보기 위주 (1번만 나온 보기 제외)</option>
+          <option value="random" ${settings.order === 'random' ? 'selected' : ''}>무작위</option>
+        </select></div>
+      <div class="actions"><span class="muted" id="poolInfo" style="margin-right:auto;padding-top:7px"></span>
+        <button class="primary" id="start">시작</button></div>
+    </div>`;
+    const sets = { eras: settings.eras, rounds: settings.rounds, kinds: settings.kinds };
+    const conv = { eras: v => v, rounds: v => Number(v), kinds: v => v };
+    const groupDefs = { eras: [eras, v => v], kinds: [kinds, v => v] };
+    const rs = [...settings.rounds];
+    makeRangeSlider(document.getElementById('roundRange'), allRounds, {
+      lo: Math.min(...rs), hi: Math.max(...rs),
+      onChange(lo, hi) { settings.rounds.clear(); allRounds.forEach(r => { if (r >= lo && r <= hi) settings.rounds.add(r); }); info(); } });
+    const info = () => {
+      Object.entries(groupDefs).forEach(([g, [vals, fmt]]) => {
+        app.querySelector(`[data-sum="${g}"]`).textContent = summary(vals, sets[g], fmt);
+      });
+      const p = pool(), right = loadRight(), wrong = loadWrong();
+      const n = p.length, q = p.reduce((s, it) => s + new Set(remaining(it, right, wrong).map(f => f.kind)).size, 0);
+      document.getElementById('poolInfo').textContent = `남은 문제 ${q}개 (보기 ${n}개)`;
+      document.getElementById('start').disabled = !n;
+    };
+    app.querySelectorAll('[data-toggle]').forEach(el => el.addEventListener('click', () => {
+      const g = el.dataset.toggle, fold = app.querySelector(`[data-fold="${g}"]`);
+      fold.hidden = !fold.hidden;
+      fold.hidden ? openGroups.delete(g) : openGroups.add(g);
+      el.textContent = fold.hidden ? '설정하기' : '접기';
+    }));
+    app.querySelectorAll('.checks').forEach(box => {
+      const g = box.dataset.group;
+      box.addEventListener('change', e => {
+        const v = conv[g](e.target.value);
+        e.target.checked ? sets[g].add(v) : sets[g].delete(v);
+        info();
+      });
+    });
+    app.querySelectorAll('[data-all],[data-none]').forEach(el => el.addEventListener('click', () => {
+      const g = el.dataset.all || el.dataset.none, on = !!el.dataset.all;
+      app.querySelectorAll(`[data-group="${g}"] input`).forEach(i => {
+        i.checked = on; const v = conv[g](i.value); on ? sets[g].add(v) : sets[g].delete(v);
+      });
+      info();
+    }));
+    const bind = (id, fn) => document.getElementById(id).addEventListener('input', e => { fn(e.target); info(); });
+    bind('images', t => settings.images = t.checked);
+    bind('wrongOnly', t => settings.wrongOnly = t.checked);
+    bind('skipDone', t => settings.skipDone = t.checked);
+    bind('answeredOnly', t => settings.answeredOnly = t.checked);
+    bind('count', t => settings.count = Number(t.value));
+    bind('order', t => settings.order = t.value);
+    const cw = document.getElementById('clearWrong');
+    if (cw) cw.addEventListener('click', () => { if (confirm('저장된 오답 기록과 틀린 횟수 기록을 지울까요?')) { saveWrong({}); saveMisses({}); settings.wrongOnly = false; renderStart(); } });
+    const fc = document.getElementById('fileConnect');
+    if (fc) fc.addEventListener('click', () => QuizStore.connect(false));
+    const fn = document.getElementById('fileNew');
+    if (fn) fn.addEventListener('click', () => QuizStore.connect(true));
+    const fd = document.getElementById('fileOff');
+    if (fd) fd.addEventListener('click', () => { if (confirm('기록 파일 연결을 끊을까요? 파일은 지워지지 않고, 이 브라우저에만 저장돼요.')) QuizStore.disconnect(); });
+    bindSync();
+    const cr = document.getElementById('clearRight');
+    if (cr) cr.addEventListener('click', () => { if (confirm('맞힌 문제 기록을 지울까요? 맞힌 문제도 다시 나오게 돼요.')) { saveRight({}); renderStart(); } });
+    document.getElementById('start').addEventListener('click', () => startQuiz(pool()));
+    info();
+  }
+
+  // ---------- 퀴즈 진행 ----------
+  let quiz = null;
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function startQuiz(items) {
+    let list = [...items];
+    if (settings.order === 'freq') {
+      // 출제 수의 2.5제곱에 비례하는 확률로 뽑는다 (자주 나온 보기 위주, 2~4번 나온 보기도 조금 섞임)
+      const W = 2.5;
+      list = list.map(it => [Math.pow(Math.random(), 1 / Math.pow(it.count, W)), it])
+        .sort((a, b) => b[0] - a[0]).map(x => x[1]);
+      if (settings.count) list = list.slice(0, settings.count);
+      shuffle(list);
+    } else {
+      shuffle(list);
+      if (settings.count) list = list.slice(0, settings.count);
+    }
+    // 문제 하나에는 태그 하나만: 보기마다 묻을 태그 종류를 하나 고른다
+    const right = loadRight(), wrong = loadWrong();
+    list = list.map(item => { const f = remaining(item, right, wrong); return { item, field: f[Math.floor(Math.random() * f.length)] }; });
+    quiz = { list, i: 0, results: [] };
+    renderQuestion();
+  }
+
+  // 이 보기의 내 기록 (보기 통계의 '마지막 풂', '내 오답'과 같은 기준: 태그 종류를 모두 합친 값)
+  function ago(t) {
+    const m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return '방금';
+    if (m < 60) return m + '분 전';
+    const h = Math.floor(m / 60); if (h < 24) return h + '시간 전';
+    const d = Math.floor(h / 24); if (d < 30) return d + '일 전';
+    const mo = Math.floor(d / 30); if (mo < 12) return mo + '개월 전';
+    return Math.floor(d / 365) + '년 전';
+  }
+  function mine(item) {
+    const pre = item.key + '|';
+    const pick = o => Object.entries(o).filter(([k]) => k.startsWith(pre)).map(([, v]) => v);
+    const seen = [SEEN, RIGHT, WRONG, MISSES].some(n => pick(load(n)).length);
+    if (!seen) return ' <span class="mine">처음 푸는 보기</span>';
+    const miss = pick(loadMisses()).reduce((a, b) => a + b, 0);
+    const last = Math.max(0, ...pick(load('hng-quiz-last')));
+    return ` <span class="mine">마지막 풂 ${last ? ago(last) : '-'} · 내 오답 ${miss}</span>`;
+  }
+
+  function renderQuestion() {
+    const cur = quiz.list[quiz.i];
+    const it = cur.item;
+    const fields = [cur.field];
+    const stem = it.type === 'image'
+      ? `<img src="${esc(HngContent.src(it.image))}" alt="">`
+      : esc(cur.field.occ ? cur.field.occ.original_text : it.text);
+    app.innerHTML = `<div class="card">
+      <div class="progress"><span>${quiz.i + 1} / ${quiz.list.length}${mine(it)}</span><span>출제 ${it.count}번 · ${[...new Set(it.occurrences.map(o => o.round))].sort((x, y) => x - y).join(', ')}회</span></div>
+      <div class="stem">${stem}</div>
+      <form id="qform" autocomplete="off">
+        ${fields.map((f, n) => `<div class="field" data-n="${n}"><div class="name">${esc(f.kind)}</div><div class="body">
+          ${f.kind === ERA_FIELD
+            ? `<div class="eras">${eras.map(e => `<button type="button" data-era="${esc(e)}">${esc(e)}</button>`).join('')}</div>`
+            : `<input type="text" name="f${n}" placeholder="${esc(f.kind)} 이름">`}
+          <div class="verdict"></div></div></div>`).join('')}
+        <div class="actions">
+          <button type="button" id="quit">그만하기</button>
+          <button type="submit" class="primary" id="submit">확인</button>
+        </div>
+      </form>
+      <div id="after"></div>
+    </div>`;
+    let eraPick = '';
+    app.querySelectorAll('.eras button').forEach(b => b.addEventListener('click', () => {
+      if (quiz.answered) return;
+      app.querySelectorAll('.eras button').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel'); eraPick = b.dataset.era;
+    }));
+    const first = app.querySelector('input[type=text]');
+    if (first) first.focus();
+    quiz.answered = false;
+    document.getElementById('quit').addEventListener('click', renderEnd);
+    document.getElementById('qform').addEventListener('submit', e => {
+      e.preventDefault();
+      if (quiz.answered) { next(); return; }
+      quiz.answered = true;
+      const res = fields.map((f, n) => {
+        const input = f.kind === ERA_FIELD ? eraPick : app.querySelector(`[name=f${n}]`).value;
+        const ok = f.kind === ERA_FIELD ? input === f.answers[0] : isCorrect(input, f.answers);
+        const box = app.querySelector(`.field[data-n="${n}"]`);
+        const v = box.querySelector('.verdict');
+        v.className = 'verdict ' + (ok ? 'ok' : 'no');
+        v.textContent = (ok ? '맞음' : '틀림') + ' · 정답: ' + f.answers.join(', ');
+        if (f.kind !== ERA_FIELD) box.querySelector('input').readOnly = true;
+        else app.querySelectorAll('.eras button').forEach(b => { if (b.dataset.era === f.answers[0]) b.style.outline = '2px solid var(--ok)'; });
+        return { kind: f.kind, input, ok, answers: f.answers };
+      });
+      const allOk = res.every(r => r.ok);
+      const k = qkey(it, cur.field.kind), w = loadWrong(), rt = loadRight(), ms = loadMisses();
+      if (allOk) { delete w[k]; rt[k] = (rt[k] || 0) + 1; } else { w[k] = (w[k] || 0) + 1; delete rt[k]; ms[k] = (ms[k] || 0) + 1; }
+      saveWrong(w); saveRight(rt); saveMisses(ms);
+      const seen = load(SEEN); seen[k] = (seen[k] || 0) + 1; save(SEEN, seen); // 푼 횟수 (통계의 '내 오답 0번' 표시용)
+      const lastAt = load('hng-quiz-last'); lastAt[k] = Date.now(); save('hng-quiz-last', lastAt); // 마지막으로 푼 시각 (통계의 'n분 전')
+      const misses = ms[k] || 0;
+      quiz.results.push({ item: it, field: cur.field, res, allOk, misses });
+      const mv = app.querySelector('.verdict');
+      if (misses) mv.textContent += allOk ? ` · ${misses}번 틀린 뒤 맞혔어요` : ` · 지금까지 ${misses}번 틀렸어요`;
+      const occ = [...it.occurrences].sort((a, b) => (b === cur.field.occ) - (a === cur.field.occ) || b.round - a.round || a.number - b.number);
+      document.getElementById('after').innerHTML = `<div style="margin-top:14px">${occ.map(o => `<div class="occ ${o === cur.field.occ ? 'cur' : ''}">
+        ${o === cur.field.occ ? '<span class="badge this">이 문제</span> ' : ''}<a class="qlink" href="문제.html#${o.round}-${o.number}" target="_blank" title="문제 보기"><b>${o.round}회 ${o.number}번</b></a> <span class="badge ${o.is_answer ? 'ok' : 'no'}">${o.is_answer ? '정답' : '오답'}</span>
+        <div class="q">${esc(o.question)}</div>
+        ${it.type === 'image' ? '' : `<div class="orig">${'①②③④⑤'[o.choice - 1] || ''} ${esc(o.original_text)}</div>`}
+        ${o.asks ? `<div class="asks">${esc(o.asks)}: ${esc(o.tag.join(', ') || '(해당 없음)')}</div>` : ''}
+      </div>`).join('')}</div>`;
+      const btn = document.getElementById('submit');
+      btn.textContent = quiz.i + 1 < quiz.list.length ? '다음 (Enter)' : '결과 보기';
+      btn.focus();
+    });
+  }
+
+  function next() {
+    quiz.i += 1;
+    if (quiz.i < quiz.list.length) renderQuestion(); else renderEnd();
+  }
+
+  function renderEnd() {
+    const r = quiz.results;
+    const wrong = r.filter(x => !x.allOk);
+    app.innerHTML = `<div class="card">
+      <h2>결과</h2>
+      <div class="score">${r.length - wrong.length} / ${r.length}</div>
+      <div class="actions">
+        <button id="home">처음으로</button>
+        ${wrong.length ? '<button class="primary" id="retry">틀린 것만 다시</button>' : ''}
+      </div>
+    </div>
+    ${(() => { const fixed = r.filter(x => x.allOk && x.misses); return fixed.length ? `<div class="card"><h2>틀렸다가 맞힌 문제 ${fixed.length}개</h2>${fixed.map(x => `<div class="wrong">
+      <div>${x.item.type === 'image' ? esc(x.item.text) + ' (그림)' : esc(x.field.occ ? x.field.occ.original_text : x.item.text)}${x.field.occ ? ` <span class="muted">(${x.field.occ.round}회 ${x.field.occ.number}번)</span>` : ''}</div>
+      <div class="ans">${esc(x.field.kind)}: ${esc(x.field.answers.join(', '))} · ${x.misses}번 틀린 뒤 맞힘</div>
+    </div>`).join('')}</div>` : ''; })()}
+    ${wrong.length ? `<div class="card"><h2>틀린 문제 ${wrong.length}개</h2>${wrong.map(x => `<div class="wrong">
+      <div>${x.item.type === 'image' ? esc(x.item.text) + ' (그림)' : esc(x.field.occ ? x.field.occ.original_text : x.item.text)}${x.field.occ ? ` <span class="muted">(${x.field.occ.round}회 ${x.field.occ.number}번)</span>` : ''}</div>
+      ${x.res.map(y => `<div class="ans">${esc(y.kind)}: ${y.ok ? '✓' : '✗'} ${y.ok ? '' : `<span class="muted">(쓴 답: ${esc(y.input || '없음')})</span>`} 정답 ${esc(y.answers.join(', '))} · 지금까지 ${x.misses}번 틀림</div>`).join('')}
+    </div>`).join('')}</div>` : ''}`;
+    document.getElementById('home').addEventListener('click', renderStart);
+    const rt = document.getElementById('retry');
+    if (rt) rt.addEventListener('click', () => { quiz = { list: shuffle(wrong.map(x => ({ item: x.item, field: x.field }))), i: 0, results: [] }; renderQuestion(); });
+  }
+
+  // 기록 파일: 상태에 따라 버튼을 보여 준다 (quiz_store.js)
+  function fileRow() {
+    const st = QuizStore.state, name = esc(QuizStore.fileName);
+    if (st === 'unsupported') return '<span class="muted">이 브라우저는 파일 연결을 못 해요. 크롬이나 엣지에서 열어 주세요. (기록은 브라우저에만 저장돼요)</span>';
+    if (st === 'connected') return `<span class="ok-text">✓ ${name}에 자동 저장 중</span> <span class="mini" id="fileNew">다른 파일로</span><span class="mini" id="fileOff">연결 끊기</span>`;
+    if (st === 'need-permission') return `<button type="button" class="primary small" id="fileConnect">${name} 허용하기</button> <span class="muted">브라우저를 다시 켜면 한 번 눌러야 해요</span> <span class="mini" id="fileNew">다른 파일로</span>`;
+    if (st === 'error') return `<span class="no-text">파일을 쓰지 못했어요 (${esc(QuizStore.error)})</span> <button type="button" class="small" id="fileConnect">다시 연결</button> <span class="mini" id="fileNew">다른 파일로</span>`;
+    return '<button type="button" class="small" id="fileConnect">기록 파일 연결</button> <span class="muted">연결하면 맞힌·틀린 기록이 파일에 저장돼요</span>';
+  }
+  // 기기 연동: 비공개 Gist 에 기록을 모은다 (gist_sync.js)
+  let syncOpen = false, syncMsg = '';
+  function syncRow() {
+    const st = GistSync.state, err = esc(GistSync.error);
+    const off = '<span class="mini" id="syncOff">연동 끊기</span>';
+    const imp = '<span class="mini" id="syncImport">기록 파일 가져오기</span><input type="file" id="syncFile" accept=".json,application/json" hidden><span class="mini" id="syncUpload">시험 내용 올리기</span>';
+    if (st === 'ok') return `<span class="ok-text">✓ 내 Gist 로 연동 중</span> ${imp}${off}${syncMsg ? `<div class="sync-help">${esc(syncMsg)}</div>` : ''}`;
+    if (st === 'waiting') return `<span class="muted">${err} (기록은 이 기기에 남아 있어요)</span> ${off}`;
+    const head = st === 'stopped' ? `<span class="no-text">${err}</span> ` : '';
+    if (!syncOpen && st !== 'stopped') return '<button type="button" class="small" id="syncOpen">연동하기</button> <span class="muted">폰과 PC에서 같은 기록을 써요</span>';
+    return `${head}<form id="syncForm" style="display:inline-flex;gap:8px;flex-wrap:wrap"><input class="token" type="password" id="syncToken" placeholder="GitHub 토큰 (ghp_...)" autocomplete="off">
+      <button class="primary small" id="syncGo">연결</button></form> ${st === 'stopped' ? off : ''}
+      <div class="sync-help">${syncMsg ? `<span class="no-text">${esc(syncMsg)}</span><br>` : ''}<a href="https://github.com/settings/tokens/new?scopes=gist&description=hng-quiz" target="_blank" rel="noopener">GitHub 에서 토큰 만들기</a> (gist 만 체크된 채로 열려요). 만든 토큰을 여기 붙여 넣으세요. 토큰은 이 브라우저에만 저장돼요. 기기마다 한 번씩 하면 돼요.</div>`;
+  }
+  function bindSync() {
+    const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+    on('syncOpen', 'click', () => { syncOpen = true; syncMsg = ''; renderStart(); document.getElementById('syncToken').focus(); });
+    on('syncForm', 'submit', async e => {
+      e.preventDefault();
+      const b = document.getElementById('syncGo'); b.disabled = true; b.textContent = '연결하는 중';
+      try { await GistSync.connect(document.getElementById('syncToken').value); syncOpen = false; syncMsg = ''; }
+      catch (err) { syncMsg = err.message; }
+      if (onStart()) renderStart();
+    });
+    on('syncOff', 'click', () => { if (confirm('이 기기의 연동을 끊을까요? Gist 와 이 기기의 기록은 지워지지 않아요.')) { syncMsg = ''; GistSync.disconnect(); } });
+    on('syncUpload', 'click', () => {
+      const el = document.getElementById('syncUpload');
+      HngContent.pickAndUpload(t => { el.textContent = t; })
+        .then(r => { syncMsg = `시험 내용을 올렸어요 (새로 올림 ${r.sent}개, 그대로 ${r.same}개).`; }, err => { syncMsg = '올리지 못했어요: ' + err.message; })
+        .then(() => { if (onStart()) renderStart(); });
+    });
+    on('syncImport', 'click', () => document.getElementById('syncFile').click());
+    on('syncFile', 'change', async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!d || !d.records) throw new Error('퀴즈 기록 파일이 아니에요');
+        if (d.synced) syncMsg = '이미 연동된 기록의 백업 파일이라 가져올 것이 없어요.';
+        else { await GistSync.importRecords(d.records); syncMsg = '파일의 기록을 합쳤어요.'; }
+      } catch (err) { syncMsg = '가져오지 못했어요: ' + err.message; }
+      if (onStart()) renderStart();
+    });
+  }
+  function syncMark() {
+    const st = GistSync.state;
+    document.getElementById('syncMark').textContent = st === 'ok' ? '✓ 연동됨' : st === 'waiting' ? '연동 대기' : st === 'stopped' ? '연동 멈춤' : '';
+  }
+  const onStart = () => !!document.getElementById('start');
+  QuizStore.onChange(() => { if (onStart()) renderStart(); });
+  GistSync.onChange(() => { syncMark(); if (onStart()) renderStart(); });
+  renderStart();
+  QuizStore.init().then(() => GistSync.init()).then(syncMark);
+});
+</script>
+</body>
+</html>

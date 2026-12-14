@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한능검 심화 보기 통계</title>
+<style>
+  :root { --bg:#f7f6f3; --card:#fff; --line:#e3e0da; --text:#222; --muted:#777; --ok:#1d7a46; --ok-bg:#e3f4ea; --no:#b23b3b; --no-bg:#f9e5e5; --accent:#2d5fa8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; background:var(--bg); color:var(--text); font-size:14px;
+         height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  header { padding:16px 24px 8px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .summary { color:var(--muted); }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:8px 24px 12px; border-bottom:1px solid var(--line); }
+  .controls input[type=search] { width:280px; padding:7px 10px; border:1px solid var(--line); border-radius:6px; font-size:14px; }
+  .controls select, .controls input[type=number] { padding:6px; border:1px solid var(--line); border-radius:6px; font-size:14px; }
+  .controls input[type=number] { width:56px; }
+  .controls label { color:#444; }
+  .rounds label { margin-right:6px; }
+  main { display:grid; grid-template-columns: minmax(0, 1fr) 440px; flex:1; min-height:0; }
+  .list { overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { position:sticky; top:0; background:var(--bg); text-align:left; font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line); cursor:pointer; white-space:nowrap; user-select:none; }
+  th.sorted::after { content:" ▼"; font-size:10px; }
+  th.sorted.asc::after { content:" ▲"; }
+  td { padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tr { cursor:pointer; background:var(--card); }
+  tr:hover { background:#f0f4fb; }
+  tr.active { background:#e4ecf8; }
+  td.num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .thumb { height:40px; width:56px; object-fit:contain; vertical-align:middle; margin-right:8px; background:#fafafa; border:1px solid var(--line); border-radius:4px; }
+  .bar { display:inline-block; width:60px; height:8px; background:var(--no-bg); border-radius:4px; overflow:hidden; vertical-align:middle; margin-left:6px; }
+  .bar i { display:block; height:100%; background:var(--ok); }
+  .chip { display:inline-block; padding:1px 6px; border-radius:10px; font-size:12px; background:#eee; color:#555; margin-right:3px; }
+  .detail { border-left:1px solid var(--line); overflow:auto; padding:16px 20px; background:var(--card); }
+  .detail h2 { font-size:17px; margin:0 0 8px; line-height:1.4; }
+  .detail img.big { max-width:100%; max-height:280px; display:block; margin:4px 0 12px; border:1px solid var(--line); border-radius:6px; background:#fafafa; }
+  .stats { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 14px; }
+  .stats div { background:var(--bg); border-radius:8px; padding:8px 12px; white-space:nowrap; }
+  .stats b { display:block; font-size:18px; }
+  .occ { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .occ .head { display:flex; gap:8px; align-items:center; margin-bottom:4px; font-weight:600; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:10px; font-weight:600; }
+  .badge.ok { background:var(--ok-bg); color:var(--ok); }
+  .badge.no { background:var(--no-bg); color:var(--no); }
+  .badge.neg { background:#fff3d6; color:#8a5a00; }
+  .occ .q { color:#444; }
+  td.miss { color:var(--no); font-weight:600; }
+  td.ago { color:var(--muted); white-space:nowrap; }
+  td.miss.zero { color:var(--muted); font-weight:400; }
+  .stats .mine b { color:var(--no); }
+  .qlink { color:var(--accent); text-decoration:none; }
+  .qlink:hover { text-decoration:underline; }
+  .occ .orig { margin:4px 0 2px 10px; padding-left:8px; border-left:3px solid var(--line); color:#222; }
+  .muted { color:var(--muted); }
+  .chip.era { background:#e8eef8; color:#2d5fa8; }
+  .chip.tag { background:#efe8f5; color:#6a3f8f; }
+  .chip.tag b { font-weight:600; margin-right:3px; }
+  .occ .asks { font-size:13px; color:#6a3f8f; margin-top:4px; }
+  td.era { white-space:nowrap; color:#555; font-size:13px; }
+  .tags { margin:-2px 0 10px; }
+  .reload-btn { font:inherit; font-size:13px; font-weight:400; margin-left:6px; padding:4px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--text); cursor:pointer; vertical-align:middle; }
+  .file-ok { font-size:13px; font-weight:400; color:var(--ok); margin-left:6px; vertical-align:middle; }
+  .file-err { font-size:13px; font-weight:400; color:var(--no); margin-left:6px; vertical-align:middle; }
+  .reload-btn.done { border-color:var(--ok); color:var(--ok); }
+  .quiz-btn { font-size:14px; font-weight:600; margin-left:10px; padding:4px 14px; border-radius:6px; background:var(--accent); color:#fff; text-decoration:none; vertical-align:middle; }
+  .empty { padding:40px; color:var(--muted); text-align:center; }
+  .close-detail { display:none; }
+  @media (max-width:800px) {
+    header { padding:12px 12px 6px; }
+    .summary { display:none; }
+    #rounds { --rs-w:180px; }
+    .controls { padding:6px 12px 10px; gap:8px; max-height:34vh; overflow:auto; }
+    .controls input[type=search] { width:100%; font-size:16px; }
+    main { display:block; overflow:auto; }
+    .list { overflow:visible; }
+    th, td { padding:8px 6px; }
+    th:nth-child(2), td:nth-child(2), th:nth-child(5), td:nth-child(5), .bar { display:none; }
+    th { white-space:normal; font-size:12px; }
+    .detail { display:none; }
+    .detail.open { display:block; position:fixed; inset:0; z-index:5; border:none; padding:16px; }
+    .close-detail { display:block; position:sticky; top:0; margin-left:auto; font:inherit; padding:8px 16px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>한능검 심화 보기 통계 <a class="quiz-btn" href="퀴즈.html">퀴즈</a>
+    <span id="fileState"></span>
+    <button class="reload-btn" id="reload" title="퀴즈 기록(내 오답, 마지막 풂)을 다시 읽어요. 검색·필터·고른 보기는 그대로예요.">↻ 기록 새로고침</button></h1>
+  <div class="summary" id="summary"></div>
+</header>
+<div class="controls">
+  <input type="search" id="q" placeholder="보기·태그 검색 (예: 양현고, 광종)">
+  <label>종류
+    <select id="type">
+      <option value="all">전체</option>
+      <option value="text">글 보기</option>
+      <option value="image">그림 보기</option>
+    </select>
+  </label>
+  <label>정답 여부
+    <select id="ans">
+      <option value="all">전체</option>
+      <option value="answered">정답이었던 적 있음</option>
+      <option value="never">정답이었던 적 없음</option>
+    </select>
+  </label>
+  <label>시대 <select id="era"><option value="all">전체</option></select></label>
+  <label>태그 <select id="tkind"><option value="all">종류 전체</option></select>
+    <select id="tval"><option value="all">전체</option></select></label>
+  <label>최소 출제 <input type="number" id="min" value="1" min="1"> 회</label>
+  <label>회차 <span id="rounds"></span></label>
+</div>
+<main>
+  <div class="list">
+    <table>
+      <thead><tr>
+        <th data-sort="text">보기</th>
+        <th data-sort="era">시대</th>
+        <th data-sort="count" class="sorted">출제</th>
+        <th data-sort="answer_rate">정답 비율</th>
+        <th data-sort="last">최근 출제</th>
+        <th data-sort="lastSolved" title="퀴즈에서 이 보기를 마지막으로 푼 때">마지막 풂</th>
+        <th data-sort="misses" title="퀴즈에서 이 보기를 틀린 횟수 (이 브라우저에 저장된 기록)">내 오답</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>조건에 맞는 보기가 없어요.</div>
+  </div>
+  <aside class="detail" id="detail"><div class="muted">왼쪽 목록에서 보기를 누르면 출제된 문항이 여기 나와요.</div></aside>
+</main>
+
+<script src="choices_index.js"></script>
+<script src="range_slider.js"></script>
+<script src="gist_sync.js"></script>
+<script src="content_store.js"></script>
+<script src="quiz_store.js"></script>
+<script>
+HngContent.start(function () {
+  const data = window.CHOICES_INDEX;
+  if (!data) {
+    document.body.innerHTML = '<p style="padding:24px">choices_index.js 가 없어요. 이 폴더에서 <code>python build_index.py</code> 를 먼저 실행해 주세요.</p>';
+    return;
+  }
+  const allRounds = data.rounds.map(r => r.round);
+  const eras = data.eras || [];
+  const eraOrder = e => { const i = eras.indexOf(e); return i < 0 ? 99 : i; };
+  function fillSelect(id, values) {
+    $(id).insertAdjacentHTML('beforeend', values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join(''));
+  }
+  // 선택한 회차의 출제에서 '묻는 것: 값' 태그를 모은다
+  function occTags(occ) {
+    const m = {};
+    occ.forEach(o => { if (o.asks) { const l = (m[o.asks] = m[o.asks] || []); o.tag.forEach(t => { if (!l.includes(t)) l.push(t); }); } });
+    return m;
+  }
+  // 태그 값은 많이 나온 순으로
+  function tagValues(kind) {
+    const c = new Map();
+    data.items.forEach(it => it.occurrences.forEach(o => {
+      if (o.asks && (kind === 'all' || o.asks === kind)) o.tag.forEach(t => c.set(t, (c.get(t) || 0) + 1));
+    }));
+    return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(x => x[0]);
+  }
+  const selectedRounds = new Set(allRounds);
+  let sortKey = 'count', sortAsc = false, activeKey = null;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const pct = r => Math.round(r * 100) + '%';
+  const searchKey = s => s.replace(/\s+/g, '').toLowerCase();
+
+  fillSelect('era', eras);
+  fillSelect('tkind', data.tag_kinds || []);
+  function refillValues() {
+    $('tval').innerHTML = '<option value="all">전체</option>';
+    fillSelect('tval', tagValues($('tkind').value));
+  }
+  refillValues();
+  $('tkind').addEventListener('input', refillValues);
+  const untagged = data.items.filter(it => !it.era).length;
+  $('summary').textContent =
+    `${allRounds.map(r => r + '회').join(', ')} · 서로 다른 보기 ${data.total_choices}개 · 기호만 있는 보기 ${data.skipped_symbol_choices.length}개 제외 · 갱신 ${data.generated_at.replace('T', ' ')}` +
+    (untagged ? ` · 시대 없는 보기 ${untagged}개` : '');
+
+  makeRangeSlider($('rounds'), allRounds, { onChange(lo, hi) {
+    selectedRounds.clear();
+    allRounds.forEach(r => { if (r >= lo && r <= hi) selectedRounds.add(r); });
+    render();
+  } });
+
+  // 퀴즈에서 틀린 횟수 (퀴즈.html 이 이 브라우저에 저장한 'hng-quiz-misses', 키는 '보기키|태그 종류')
+  // 한 번이라도 푼 보기는 오답 0번도 표시한다 (푼 기록: 퀴즈의 seen·맞힌·틀린 기록 중 하나라도 있으면)
+  let misses = {}, seen = new Set(), lastAt = {};
+  function loadMisses() {
+    const get = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+    misses = get('hng-quiz-misses');
+    lastAt = {};
+    Object.entries(get('hng-quiz-last')).forEach(([k, t]) => { const key = k.slice(0, k.lastIndexOf('|')); lastAt[key] = Math.max(lastAt[key] || 0, t); });
+    seen = new Set();
+    ['hng-quiz-seen', 'hng-quiz-right', 'hng-quiz-wrong2', 'hng-quiz-misses'].forEach(n =>
+      Object.keys(get(n)).forEach(k => seen.add(k.slice(0, k.lastIndexOf('|')))));
+  }
+  loadMisses();
+  function missOf(key) {
+    const byKind = {}; let total = 0;
+    Object.entries(misses).forEach(([k, c]) => {
+      const i = k.lastIndexOf('|');
+      if (k.slice(0, i) === key) { byKind[k.slice(i + 1)] = c; total += c; }
+    });
+    return { total, byKind };
+  }
+  // 다른 탭에서 퀴즈를 풀면 바로 반영
+  // 기록 파일(quiz_store.js): 연결돼 있으면 파일에서 읽고, 허용이 필요하면 버튼을 보여 준다
+  function fileState() {
+    const st = QuizStore.state, el = $('fileState');
+    el.innerHTML = st === 'connected' ? `<span class="file-ok" title="퀴즈 기록을 이 파일에서 읽어요">✓ ${esc(QuizStore.fileName)}</span>`
+      : st === 'need-permission' ? `<button class="reload-btn" id="fileAllow">${esc(QuizStore.fileName)} 허용하기</button>`
+      : st === 'error' ? `<span class="file-err" title="${esc(QuizStore.error)}">기록 파일을 읽지 못했어요</span>` : '';
+    const gs = GistSync.state;
+    if (gs !== 'off') el.insertAdjacentHTML('beforeend', gs === 'ok' ? '<span class="file-ok">✓ 연동됨</span>' : `<span class="file-err">${esc(GistSync.error)}</span>`);
+    const b = $('fileAllow');
+    if (b) b.addEventListener('click', async () => { await QuizStore.connect(false); loadMisses(); render(); });
+  }
+  QuizStore.onChange(fileState);
+  GistSync.onChange(changed => { fileState(); if (changed) { loadMisses(); render(); } });
+  QuizStore.init().then(() => GistSync.init()).then(() => { fileState(); loadMisses(); render(); });
+  $('reload').addEventListener('click', async () => {
+    await QuizStore.reload();
+    await GistSync.sync();
+    loadMisses(); render();
+    const b = $('reload'); b.textContent = '✓ 새로고침됨'; b.classList.add('done');
+    setTimeout(() => { b.textContent = '↻ 기록 새로고침'; b.classList.remove('done'); }, 1200);
+  });
+  window.addEventListener('storage', e => { if (e.key && e.key.startsWith('hng-quiz-')) { loadMisses(); render(); } });
+
+  // 유튜브 댓글처럼 "n분 전"
+  function ago(t) {
+    const m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return '방금';
+    if (m < 60) return m + '분 전';
+    const h = Math.floor(m / 60); if (h < 24) return h + '시간 전';
+    const d = Math.floor(h / 24); if (d < 30) return d + '일 전';
+    const mo = Math.floor(d / 30); if (mo < 12) return mo + '개월 전';
+    return Math.floor(d / 365) + '년 전';
+  }
+  setInterval(() => document.querySelectorAll('td.ago').length && render(), 60000); // 1분마다 글자 갱신
+
+  // 선택한 회차만으로 통계를 다시 계산
+  function view(item) {
+    const occ = item.occurrences.filter(o => selectedRounds.has(o.round));
+    const n = occ.length, a = occ.filter(o => o.is_answer).length;
+    return { item, occ, count: n, answer_count: a, wrong_count: n - a,
+             answer_rate: n ? a / n : 0, last: n ? Math.max(...occ.map(o => o.round)) : 0, text: item.text,
+             era: eraOrder(item.era), tags: occTags(occ),
+             misses: seen.has(item.key) ? missOf(item.key).total : -1, // -1 = 안 풀어 봄
+             lastSolved: lastAt[item.key] || 0 };
+  }
+
+  function render() {
+    const q = searchKey($('q').value);
+    const type = $('type').value, ans = $('ans').value, min = Number($('min').value) || 1;
+    const era = $('era').value, tkind = $('tkind').value, tval = $('tval').value;
+    let rows = data.items.map(view).filter(v => {
+      if (v.count < min) return false;
+      if (type !== 'all' && v.item.type !== type) return false;
+      if (ans === 'answered' && v.answer_count === 0) return false;
+      if (ans === 'never' && v.answer_count > 0) return false;
+      if (era !== 'all' && v.item.era !== era) return false;
+      if (tkind !== 'all' && !v.tags[tkind]) return false;
+      if (tval !== 'all' && !(tkind === 'all' ? Object.values(v.tags).flat() : v.tags[tkind]).includes(tval)) return false;
+      const flat = Object.values(v.tags).flat();
+      if (q) {
+        const hay = searchKey([v.item.text, ...v.item.variants, ...flat, ...v.occ.map(o => o.question)].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    rows.sort((x, y) => {
+      let d = sortKey === 'text' ? x.text.localeCompare(y.text, 'ko') : x[sortKey] - y[sortKey];
+      if (!sortAsc) d = -d;
+      return d || (y.count - x.count) || x.text.localeCompare(y.text, 'ko');
+    });
+    $('empty').hidden = rows.length > 0;
+    $('rows').innerHTML = rows.map(v => {
+      const it = v.item;
+      const label = it.type === 'image'
+        ? `<img class="thumb" src="${esc(HngContent.src(it.image))}" loading="lazy">${esc(it.text)}`
+        : esc(it.text) + (it.variants.length ? ` <span class="chip">표현 ${it.variants.length}가지</span>` : '');
+      return `<tr data-key="${esc(it.key)}" class="${it.key === activeKey ? 'active' : ''}">
+        <td>${label}${chips(v.tags)}</td>
+        <td class="era">${esc(it.era || '')}</td>
+        <td class="num">${v.count}</td>
+        <td class="num">${pct(v.answer_rate)}<span class="bar"><i style="width:${v.answer_rate * 100}%"></i></span></td>
+        <td class="num">${v.last}회</td>
+        <td class="num ago" title="${v.lastSolved > 0 ? new Date(v.lastSolved).toLocaleString('ko-KR') : ''}">${v.lastSolved > 0 ? ago(v.lastSolved) : v.misses >= 0 ? '-' : ''}</td>
+        <td class="num miss ${v.misses === 0 ? 'zero' : ''}">${v.misses >= 0 ? v.misses : ''}</td>
+      </tr>`;
+    }).join('');
+    document.querySelectorAll('th').forEach(th => {
+      th.classList.toggle('sorted', th.dataset.sort === sortKey);
+      th.classList.toggle('asc', th.dataset.sort === sortKey && sortAsc);
+    });
+    if (activeKey) showDetail(activeKey);
+  }
+
+  function chips(tags) {
+    return Object.entries(tags).map(([k, vs]) => vs.length
+      ? ` <span class="chip tag"><b>${esc(k)}</b>${vs.map(esc).join(', ')}</span>` : '').join('');
+  }
+
+  function showDetail(key) {
+    const it = data.items.find(x => x.key === key);
+    if (!it) return;
+    const v = view(it);
+    const occ = [...v.occ].sort((a, b) => b.round - a.round || a.number - b.number);
+    let html = `<h2>${esc(it.text)}</h2><div class="tags">${it.era ? `<span class="chip era">${esc(it.era)}</span>` : ''}${chips(v.tags)}</div>`;
+    if (it.type === 'image') html += `<img class="big" src="${esc(HngContent.src(it.image))}"><div class="muted">${esc(it.image)}</div>`;
+    html += `<div class="stats">
+      <div><b>${v.count}</b>출제</div>
+      <div><b>${pct(v.answer_rate)}</b>정답 비율</div>
+      ${v.misses >= 0 ? `<div class="mine"><b>${v.misses}</b>내 오답</div>` : ''}
+      ${v.lastSolved ? `<div><b>${ago(v.lastSolved)}</b>마지막 풂</div>` : ''}
+    </div>`;
+    const mk = missOf(it.key).byKind;
+    if (v.misses > 0) html += `<div class="muted" style="margin:-4px 0 10px">퀴즈에서 틀린 횟수: ${Object.entries(mk).map(([k, c]) => `${esc(k)} ${c}번`).join(', ')}</div>`;
+    html += occ.map(o => `<div class="occ">
+      <div class="head"><a class="qlink" href="문제.html#${o.round}-${o.number}" target="_blank" title="문제 보기">${o.round}회 ${o.number}번</a> · 보기 ${'①②③④⑤'[o.choice - 1]}
+        <span class="badge ${o.is_answer ? 'ok' : 'no'}">${o.is_answer ? '정답' : '오답'}</span>
+        ${o.negative_question ? '<span class="badge neg" title="옳지 않은 것을 고르는 문항이라, 정답 보기는 틀린 설명이에요">부정형 발문</span>' : ''}
+        <span class="muted" style="font-weight:400">${o.points}점</span></div>
+      <div class="q">${esc(o.question)}</div>
+      ${it.type === 'text' ? `<div class="orig">${esc(o.original_text)}</div>` : ''}
+      ${o.asks ? `<div class="asks">${esc(o.asks)}: ${esc(o.tag.join(', ') || '(해당 없음)')}</div>` : ''}
+    </div>`).join('');
+    if (!occ.length) html += '<div class="muted">선택한 회차에는 나오지 않았어요.</div>';
+    $('detail').innerHTML = '<button class="close-detail">닫기</button>' + html;
+    $('detail').querySelector('.close-detail').addEventListener('click', () => $('detail').classList.remove('open'));
+  }
+
+  $('rows').addEventListener('click', e => {
+    const tr = e.target.closest('tr');
+    if (!tr) return;
+    activeKey = tr.dataset.key;
+    document.querySelectorAll('tr.active').forEach(r => r.classList.remove('active'));
+    tr.classList.add('active');
+    showDetail(activeKey);
+    $('detail').classList.add('open'); // 좁은 화면에서는 상세가 전체 화면으로 뜬다
+    $('detail').scrollTop = 0;
+  });
+  document.querySelector('thead').addEventListener('click', e => {
+    const k = e.target.dataset.sort;
+    if (!k) return;
+    if (k === sortKey) sortAsc = !sortAsc; else { sortKey = k; sortAsc = k === 'text'; }
+    render();
+  });
+  ['q', 'type', 'ans', 'min', 'era', 'tkind', 'tval'].forEach(id => $(id).addEventListener('input', render));
+  // 주소 끝에 #보기키 가 있으면 그 보기를 골라 둔다 (문제.html 의 '통계' 링크)
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if (fromHash && data.items.some(x => x.key === fromHash)) activeKey = fromHash;
+  render();
+  if (activeKey) { const tr = document.querySelector('tr.active'); if (tr) tr.scrollIntoView({ block: 'center' }); $('detail').classList.add('open'); }
+});
+</script>
+</body>
+</html>

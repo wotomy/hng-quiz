@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한능검 심화 문제 보기</title>
+<style>
+  :root { --bg:#f7f6f3; --card:#fff; --line:#e3e0da; --text:#222; --muted:#777; --ok:#1d7a46; --ok-bg:#e3f4ea; --no:#b23b3b; --no-bg:#f9e5e5; --accent:#2d5fa8; --tag:#6a3f8f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
+  header { display:flex; align-items:center; gap:10px; padding:14px 24px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0 8px 0 0; }
+  a.btn, button, select { font:inherit; font-size:14px; height:34px; padding:0 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+  select { padding:0 8px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.4; cursor:default; }
+  .spacer { flex:1; }
+  main { max-width:820px; margin:20px auto; padding:0 20px 40px; }
+  .nums { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:14px; }
+  .nums a { width:34px; height:28px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:5px; background:var(--card); color:var(--text); text-decoration:none; font-size:13px; }
+  .nums a.cur { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 24px; margin-bottom:14px; }
+  .qimg { display:block; width:100%; max-width:663px; margin:0 auto; }
+  .bar { display:flex; gap:8px; align-items:center; margin-top:16px; }
+  .muted { color:var(--muted); }
+  .answer { font-size:18px; font-weight:700; color:var(--ok); }
+  .choice { display:flex; gap:10px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line); }
+  .choice .no { width:20px; flex:none; font-weight:600; }
+  .choice.ans .no, .choice.ans .txt { color:var(--ok); font-weight:600; }
+  .choice .txt { flex:1; }
+  .choice .tg { font-size:13px; color:var(--tag); margin-top:2px; font-weight:400; }
+  .answer .asks { font-size:14px; font-weight:400; color:var(--tag); margin-left:14px; }
+  .answer .asks b { font-weight:700; }
+  .choice .st { flex:none; font-size:13px; color:var(--muted); }
+  .choice .st a { color:var(--accent); }
+  .choice img { max-height:70px; border:1px solid var(--line); border-radius:4px; }
+  .empty { padding:40px; text-align:center; color:var(--muted); }
+  @media (max-width:640px) {
+    header { padding:10px 12px; gap:8px; }
+    h1 { width:100%; font-size:18px; }
+    main { margin:12px auto; padding:0 10px 30px; }
+    .card { padding:14px 12px; }
+    .nums { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; }
+    .nums a { flex:none; width:38px; height:36px; }
+    .choice { flex-wrap:wrap; }
+    .choice .st { width:100%; padding-left:30px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>한능검 심화 문제</h1>
+  <select id="round"></select>
+  <button id="prev">← 이전</button>
+  <button id="next">다음 →</button>
+  <span class="spacer"></span>
+  <a class="btn" href="보기_통계.html">보기 통계</a>
+  <a class="btn" href="퀴즈.html">퀴즈</a>
+</header>
+<main id="app"></main>
+<script src="choices_index.js"></script>
+<script src="gist_sync.js"></script>
+<script src="content_store.js"></script>
+<script>
+HngContent.start(function () {
+  const data = window.CHOICES_INDEX;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const $ = id => document.getElementById(id);
+  const MARK = '①②③④⑤';
+  const qs = data.questions;
+  const byId = new Map(qs.map(q => [q.round + '-' + q.number, q]));
+  const items = new Map(data.items.map(it => [it.key, it]));
+  const rounds = [...new Set(qs.map(q => q.round))].sort((a, b) => a - b);
+  let revealed = false;
+
+  $('round').innerHTML = rounds.map(r => `<option value="${r}">${r}회</option>`).join('');
+  $('round').addEventListener('change', e => go(Number(e.target.value) + '-1'));
+  $('prev').addEventListener('click', () => step(-1));
+  $('next').addEventListener('click', () => step(1));
+
+  function current() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    return byId.get(id) || qs.find(x => x.round === rounds[rounds.length - 1]); // 주소가 없으면 최신 회차 1번
+  }
+  function go(id) { location.hash = id; }
+  function step(d) {
+    const q = current(), i = qs.indexOf(q) + d;
+    if (qs[i]) go(qs[i].round + '-' + qs[i].number);
+  }
+
+  function render() {
+    const q = current();
+    revealed = false;
+    $('round').value = q.round;
+    const i = qs.indexOf(q);
+    $('prev').disabled = i <= 0;
+    $('next').disabled = i >= qs.length - 1;
+    document.title = `${q.round}회 ${q.number}번 · 한능검 심화`;
+    const same = qs.filter(x => x.round === q.round);
+    const choices = q.choices.map((c, n) => {
+      const it = q.keys[n] && items.get(q.keys[n]);
+      const body = q.choice_type === 'image' ? `<img src="${esc(HngContent.src(c))}" alt=""> <span class="muted">${esc(it ? it.text : '')}</span>` : esc(c);
+      const st = it ? `출제 ${it.count}번 · 정답 비율 ${Math.round(it.answer_rate * 100)}% · <a href="보기_통계.html#${encodeURIComponent(it.key)}" target="_blank">통계</a>` : '';
+      const tg = q.tags && q.tags[n] && q.tags[n].length ? `<div class="tg">${esc(q.asks)}: ${esc(q.tags[n].join(', '))}</div>` : '';
+      return `<div class="choice ${q.answer === n + 1 ? 'ans' : ''}"><span class="no">${MARK[n]}</span><span class="txt">${body}${tg}</span><span class="st">${st}</span></div>`;
+    }).join('');
+    $('app').innerHTML = `
+      <div class="nums">${same.map(x => `<a href="#${x.round}-${x.number}" class="${x === q ? 'cur' : ''}">${x.number}</a>`).join('')}</div>
+      <div class="card">
+        <div id="qbox"><div class="empty">문항 그림을 불러오는 중이에요…</div></div>
+        <div class="bar">
+          <span class="muted">${q.round}회 ${q.number}번 · ${q.points}점</span>
+          <span class="spacer"></span>
+          <button class="primary" id="reveal">정답 보기 (Space)</button>
+        </div>
+        <div id="ans" hidden>
+          <div class="answer" style="margin:14px 0 8px">정답 ${MARK[q.answer - 1]}${q.asks ? `<span class="asks">이 문제가 묻는 것: <b>${esc(q.asks)}</b></span>` : ''}</div>
+          ${choices}
+        </div>
+      </div>`;
+    $('reveal').addEventListener('click', toggle);
+    const box0 = $('qbox'), fail = t => { box0.innerHTML = `<div class="empty">${esc(t)}</div>`; };
+    HngContent.question(q.round, q.number).then(src => {
+      const im = new Image();
+      im.className = 'qimg'; im.alt = `${q.round}회 ${q.number}번 문항`;
+      im.onerror = () => fail('문항 그림이 아직 없어요. build_regions.py 를 실행해 주세요.');
+      im.src = src; box0.replaceChildren(im);
+    }, e => fail(e.message));
+    window.scrollTo(0, 0);
+    const cur = document.querySelector('.nums a.cur'), box = document.querySelector('.nums');
+    box.scrollLeft = cur.offsetLeft - box.offsetLeft - box.clientWidth / 2; // 좁은 화면: 지금 번호가 보이게
+  }
+  function toggle() {
+    revealed = !revealed;
+    $('ans').hidden = !revealed;
+    $('reveal').textContent = revealed ? '정답 가리기 (Space)' : '정답 보기 (Space)';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
+    else if (e.key === ' ') { e.preventDefault(); toggle(); }
+  });
+  window.addEventListener('hashchange', render);
+  render();
+});
+</script>
+</body>
+</html>
