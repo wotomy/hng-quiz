@@ -67,7 +67,12 @@
   .row input.token { font:inherit; font-size:14px; height:32px; padding:0 8px; width:220px; border:1px solid var(--line); border-radius:6px; }
   .sync-help { flex-basis:100%; padding-left:88px; font-size:13px; color:var(--muted); line-height:1.6; }
   .sync-help a { color:var(--accent); }
+  .danger { margin-top:28px; padding:0 24px; }
+  .danger summary { padding:14px 0; cursor:pointer; color:var(--muted); font-size:14px; }
+  .danger-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--line); font-size:14px; }
+  button.danger-btn { flex:none; color:var(--no); border-color:var(--no); }
   @media (max-width:640px) {
+    .danger { padding:0 16px; }
     header { padding:12px 16px; }
     main { margin:12px auto; padding:0 10px 30px; }
     .card { padding:16px; }
@@ -227,6 +232,19 @@ HngContent.start(function () {
     });
   }
 
+  // 되돌리기 어려운 버튼은 여기에만 둔다. 맨 아래에 접어 두어 실수로 누르지 않게 한다
+  let dangerOpen = false;
+  function dangerZone(hasWrong, hasRight) {
+    const rows = [];
+    const add = (id, label, desc) => rows.push(`<div class="danger-row"><span>${desc}</span><button type="button" class="danger-btn" id="${id}">${label}</button></div>`);
+    if (hasWrong) add('clearWrong', '오답 기록 지우기', '틀린 문제 목록과 틀린 횟수를 모두 지워요.');
+    if (hasRight) add('clearRight', '맞힌 기록 지우기', '맞힌 문제 기록을 지워요. 맞힌 문제도 다시 나와요.');
+    if (GistSync.state !== 'off') add('syncOff', '기기 연동 끊기', '이 기기만 연동을 멈춰요. 기록은 지워지지 않아요.');
+    if (QuizStore.state === 'connected') add('fileOff', '기록 파일 연결 끊기', '파일에 저장하는 것을 멈춰요. 파일은 지워지지 않아요.');
+    return rows.length ? `<details class="card danger" id="danger" ${dangerOpen ? 'open' : ''}><summary>기록 지우기 · 연결 끊기</summary>${rows.join('')}</details>` : '';
+  }
+  const everywhere = () => GistSync.hasDoc ? '\n\n연동한 폰과 PC 모두에서 지워지고, 되돌릴 수 없어요.' : '\n\n되돌릴 수 없어요.';
+
   function renderStart() {
     const wrongN = Object.keys(loadWrong()).length;
     const rv = Object.values(loadRight());
@@ -247,12 +265,10 @@ HngContent.start(function () {
       <div class="row"><span class="label">기기 연동</span>${syncRow()}</div>
       <div class="row"><span class="label">기록 파일</span>${fileRow()}</div>
       <div class="row"><span class="label">틀린 문제</span>
-        <label><input type="checkbox" id="wrongOnly" ${settings.wrongOnly ? 'checked' : ''}> 틀렸던 문제만 (${wrongN}개)</label>
-        ${wrongN ? '<span class="mini" id="clearWrong">오답 기록 지우기</span>' : ''}</div>
+        <label><input type="checkbox" id="wrongOnly" ${settings.wrongOnly ? 'checked' : ''}> 틀렸던 문제만 (${wrongN}개)</label></div>
       <div class="row"><span class="label">맞힌 문제</span>
         <label><input type="checkbox" id="skipDone" ${settings.skipDone ? 'checked' : ''}> 두 번 맞힌 문제 빼기 (${rightN}개)</label>
-        <span class="muted">· 한 번 맞힌 문제 ${onceN}개</span>
-        ${rightN + onceN ? '<span class="mini" id="clearRight">맞힌 기록 지우기</span>' : ''}</div>
+        <span class="muted">· 한 번 맞힌 문제 ${onceN}개</span></div>
 
       <h3 class="sec">어떻게 낼까</h3>
       <div class="row"><span class="label">문제 수</span>
@@ -264,7 +280,10 @@ HngContent.start(function () {
         </select></div>
       <div class="actions"><span class="muted" id="poolInfo" style="margin-right:auto;padding-top:7px"></span>
         <button class="primary" id="start">시작</button></div>
-    </div>`;
+    </div>
+    ${dangerZone(wrongN || Object.keys(loadMisses()).length, rightN + onceN)}`;
+    const dz = document.getElementById('danger');
+    if (dz) dz.addEventListener('toggle', () => { dangerOpen = dz.open; });
     const sets = { eras: settings.eras, rounds: settings.rounds, kinds: settings.kinds };
     const conv = { eras: v => v, rounds: v => Number(v), kinds: v => v };
     const groupDefs = { eras: [eras, v => v], kinds: [kinds, v => v] };
@@ -310,7 +329,7 @@ HngContent.start(function () {
     bind('count', t => settings.count = Number(t.value));
     bind('order', t => settings.order = t.value);
     const cw = document.getElementById('clearWrong');
-    if (cw) cw.addEventListener('click', () => { if (confirm('저장된 오답 기록과 틀린 횟수 기록을 지울까요?')) { saveWrong({}); saveMisses({}); settings.wrongOnly = false; renderStart(); } });
+    if (cw) cw.addEventListener('click', () => { if (confirm('저장된 오답 기록과 틀린 횟수 기록을 지울까요?' + everywhere())) { saveWrong({}); saveMisses({}); settings.wrongOnly = false; renderStart(); } });
     const fc = document.getElementById('fileConnect');
     if (fc) fc.addEventListener('click', () => QuizStore.connect(false));
     const fn = document.getElementById('fileNew');
@@ -319,7 +338,7 @@ HngContent.start(function () {
     if (fd) fd.addEventListener('click', () => { if (confirm('기록 파일 연결을 끊을까요? 파일은 지워지지 않고, 이 브라우저에만 저장돼요.')) QuizStore.disconnect(); });
     bindSync();
     const cr = document.getElementById('clearRight');
-    if (cr) cr.addEventListener('click', () => { if (confirm('맞힌 문제 기록을 지울까요? 맞힌 문제도 다시 나오게 돼요.')) { saveRight({}); renderStart(); } });
+    if (cr) cr.addEventListener('click', () => { if (confirm('맞힌 문제 기록을 지울까요? 맞힌 문제도 다시 나오게 돼요.' + everywhere())) { saveRight({}); renderStart(); } });
     document.getElementById('start').addEventListener('click', () => startQuiz(pool()));
     info();
   }
@@ -472,7 +491,7 @@ HngContent.start(function () {
   function fileRow() {
     const st = QuizStore.state, name = esc(QuizStore.fileName);
     if (st === 'unsupported') return '<span class="muted">이 브라우저는 파일 연결을 못 해요. 크롬이나 엣지에서 열어 주세요. (기록은 브라우저에만 저장돼요)</span>';
-    if (st === 'connected') return `<span class="ok-text">✓ ${name}에 자동 저장 중</span> <span class="mini" id="fileNew">다른 파일로</span><span class="mini" id="fileOff">연결 끊기</span>`;
+    if (st === 'connected') return `<span class="ok-text">✓ ${name}에 자동 저장 중</span> <span class="mini" id="fileNew">다른 파일로</span>`;
     if (st === 'need-permission') return `<button type="button" class="primary small" id="fileConnect">${name} 허용하기</button> <span class="muted">브라우저를 다시 켜면 한 번 눌러야 해요</span> <span class="mini" id="fileNew">다른 파일로</span>`;
     if (st === 'error') return `<span class="no-text">파일을 쓰지 못했어요 (${esc(QuizStore.error)})</span> <button type="button" class="small" id="fileConnect">다시 연결</button> <span class="mini" id="fileNew">다른 파일로</span>`;
     return '<button type="button" class="small" id="fileConnect">기록 파일 연결</button> <span class="muted">연결하면 맞힌·틀린 기록이 파일에 저장돼요</span>';
@@ -481,14 +500,13 @@ HngContent.start(function () {
   let syncOpen = false, syncMsg = '';
   function syncRow() {
     const st = GistSync.state, err = esc(GistSync.error);
-    const off = '<span class="mini" id="syncOff">연동 끊기</span>';
     const imp = '<span class="mini" id="syncImport">기록 파일 가져오기</span><input type="file" id="syncFile" accept=".json,application/json" hidden><span class="mini" id="syncUpload">시험 내용 올리기</span>';
-    if (st === 'ok') return `<span class="ok-text">✓ 내 Gist 로 연동 중</span> ${imp}${off}${syncMsg ? `<div class="sync-help">${esc(syncMsg)}</div>` : ''}`;
-    if (st === 'waiting') return `<span class="muted">${err} (기록은 이 기기에 남아 있어요)</span> ${off}`;
+    if (st === 'ok') return `<span class="ok-text">✓ 내 Gist 로 연동 중</span> ${imp}${syncMsg ? `<div class="sync-help">${esc(syncMsg)}</div>` : ''}`;
+    if (st === 'waiting') return `<span class="muted">${err} (기록은 이 기기에 남아 있어요)</span>`;
     const head = st === 'stopped' ? `<span class="no-text">${err}</span> ` : '';
     if (!syncOpen && st !== 'stopped') return '<button type="button" class="small" id="syncOpen">연동하기</button> <span class="muted">폰과 PC에서 같은 기록을 써요</span>';
     return `${head}<form id="syncForm" style="display:inline-flex;gap:8px;flex-wrap:wrap"><input class="token" type="password" id="syncToken" placeholder="GitHub 토큰 (ghp_...)" autocomplete="off">
-      <button class="primary small" id="syncGo">연결</button></form> ${st === 'stopped' ? off : ''}
+      <button class="primary small" id="syncGo">연결</button></form>
       <div class="sync-help">${syncMsg ? `<span class="no-text">${esc(syncMsg)}</span><br>` : ''}<a href="https://github.com/settings/tokens/new?scopes=gist&description=hng-quiz" target="_blank" rel="noopener">GitHub 에서 토큰 만들기</a> (gist 만 체크된 채로 열려요). 만든 토큰을 여기 붙여 넣으세요. 토큰은 이 브라우저에만 저장돼요. 기기마다 한 번씩 하면 돼요.</div>`;
   }
   function bindSync() {
