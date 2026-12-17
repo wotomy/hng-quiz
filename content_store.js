@@ -2,6 +2,7 @@
 // - PC 폴더에서 열면: choices_index.js 와 images/, questions/ 를 그대로 쓴다.
 // - 인터넷에 올린 페이지에서는: 시험 내용이 공개 저장소에 없으므로, 토큰으로 내 비공개 Gist 에서 받아 이 기기(IndexedDB)에 보관한다.
 // - '데이터베이스 업데이트' 버튼(퀴즈·보기 통계 공통): PC 폴더에서는 바뀐 묶음을 Gist 에 올리고, 폰에서는 새 판을 바로 받는다.
+//   버튼을 안 눌러도 인터넷 페이지는 열 때 목록만 확인해서, 바뀐 묶음이 있을 때만 받아 바로 보여 준다(autoUpdate).
 //   PC 에서 연 인터넷 페이지에서는 hng-db 폴더를 처음 한 번 고르면, 그 뒤로는 누르기만 해도 바뀐 묶음을 올린다.
 //   (폴더 연결이 안 되는 브라우저에서는 파일을 고른다. 고르지 않고 닫으면 새 판을 받기만 한다)
 // Gist 에 올릴 묶음 파일은 build_bundle.py 가 bundle/ 폴더에 만든다.
@@ -51,11 +52,12 @@
     await cachePut(name, { raw, text });
     return value;
   }
-  // 보관한 것이 있으면 바로 쓰고, 새 판은 뒤에서 받아 다음에 열 때 쓴다
+  // 보관한 것이 있으면 바로 쓴다. 문항 그림은 새 판을 뒤에서 받아 다음에 열 때 쓰고, 보기·태그(MAIN)는 autoUpdate 가 맡는다
+  const MAIN = ['hng-content-data.json', 'hng-content-images.json'];
   async function get(name) {
     const c = await cacheGet(name);
     if (c) {
-      list().then(l => { if (l[name] && l[name].raw !== c.raw) return download(name, l[name].raw); }).catch(() => {});
+      if (!MAIN.includes(name)) list().then(l => { if (l[name] && l[name].raw !== c.raw) return download(name, l[name].raw); }).catch(() => {});
       return JSON.parse(c.text);
     }
     const l = await list();
@@ -164,12 +166,43 @@
     for (let i = 0; i < todo.length; i++) { progress(`받는 중 ${i + 1}/${todo.length}`); await download(todo[i], l[todo[i]].raw); }
     return todo.length;
   }
+  // 페이지를 열 때(그리고 오래 두었다가 돌아왔을 때) 목록만 확인하고, 바뀐 보기·태그가 있을 때만 받는다
+  const AUTO = 'hng-auto-reload', GAP = 5 * 60000;
+  let tell = () => {}, touched = false, checkedAt = 0;
+  async function autoUpdate() {
+    if (Date.now() - checkedAt < GAP) return;
+    checkedAt = Date.now();
+    try {
+      const l = await list(true);
+      let got = 0;
+      for (const n of MAIN) {
+        const c = await cacheGet(n);
+        if (!l[n] || (c && c.raw === l[n].raw)) continue;
+        await download(n, l[n].raw);
+        const saved = await cacheGet(n);
+        if (saved && saved.raw === l[n].raw) got++; // 보관하지 못했으면 새로고침해도 소용없다
+      }
+      if (!got) return;
+      // 아직 아무것도 누르지 않았으면 바로 새 내용으로 바꾼다. 보는 중이면 화면을 건드리지 않고 알리기만 한다
+      const last = Number(sessionStorage.getItem(AUTO)) || 0;
+      if (!touched && Date.now() - last > 60000) {
+        sessionStorage.setItem(AUTO, String(Date.now()));
+        sessionStorage.setItem(DONE, '✓ 새 내용을 받았어요');
+        location.reload();
+      } else tell('✓ 새 내용을 받았어요. 새로고침하면 보여요');
+    } catch (e) { checkedAt = 0; console.warn('새 내용을 확인하지 못함', e); } // 인터넷이 없으면 보관한 것으로 그냥 쓴다
+  }
+  function watchUpdates() {
+    ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(t => addEventListener(t, () => { touched = true; }, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) autoUpdate(); });
+    autoUpdate();
+  }
   const pc = !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)); // 아이패드는 Mac 이라고 한다
   const LABEL = '⟳ 데이터베이스 업데이트', DONE = 'hng-db-updated';
   function mountUpdate(slot) {
-    slot.innerHTML = `<button type="button" class="db-update" title="${local ? '이 폴더의 문제·보기·태그 중 바뀐 것을 내 Gist 에 올려요. 그다음 폰에서도 이 버튼을 누르면 바로 반영돼요.' : pc ? '처음 한 번 hng-db 폴더를 고르면, 다음부터는 누르기만 해도 바뀐 내용을 내 Gist 에 올려요.' : '내 Gist 에 올라온 새 문제·보기·태그를 지금 받아요.'}">${LABEL}</button><span class="db-msg" role="status"></span>`;
+    slot.innerHTML = `<button type="button" class="db-update" title="${local ? '이 폴더의 문제·보기·태그 중 바뀐 것을 내 Gist 에 올려요. 폰은 다음에 열 때 저절로 받아요.' : pc ? '처음 한 번 hng-db 폴더를 고르면, 다음부터는 누르기만 해도 바뀐 내용을 내 Gist 에 올려요.' : '내 Gist 에 올라온 새 문제·보기·태그를 지금 받아요.'}">${LABEL}</button><span class="db-msg" role="status"></span>`;
     const b = slot.firstChild, m = slot.lastChild;
-    const tell = (t, bad) => { m.textContent = t; m.className = 'db-msg' + (bad ? ' bad' : ''); };
+    tell = (t, bad) => { m.textContent = t; m.className = 'db-msg' + (bad ? ' bad' : ''); };
     let after = '';
     try { after = sessionStorage.getItem(DONE) || ''; sessionStorage.removeItem(DONE); } catch (e) {}
     if (after) tell(after);
@@ -197,7 +230,7 @@
           } else if (pc) { progress('파일을 골라 주세요'); const r = await pickAndUpload(progress); up = r ? r.sent : 0; }
           if (!up) { progress('확인하는 중'); down = await pullNew(progress); }
         }
-        const msg = up ? '✓ 올렸어요. 폰에서도 이 버튼을 눌러 주세요' : down ? '✓ 새 내용을 받았어요' : '✓ 이미 최신이에요';
+        const msg = up ? '✓ 올렸어요. 폰은 다음에 열 때 저절로 받아요' : down ? '✓ 새 내용을 받았어요' : '✓ 이미 최신이에요';
         const busy = !!document.getElementById('qform'); // 문제를 푸는 중이면 화면을 바꾸지 않는다
         if (!local && (up || down) && !busy) { try { sessionStorage.setItem(DONE, msg); } catch (e) {} location.reload(); return; }
         tell(msg + (!local && (up || down) ? ' (이 화면에는 다음에 열 때 보여요)' : ''));
@@ -223,6 +256,7 @@
   }
   const say = t => { const m = document.getElementById('gateMsg'); if (m) m.textContent = t; };
 
+  let watching = false;
   async function open(app) {
     if (!GistSync.linked) {
       const box = gate('처음 한 번 GitHub 토큰을 넣으면 문제와 풀이 기록을 내 비공개 Gist 에서 불러와요.', 'token');
@@ -247,6 +281,7 @@
     }
     const g = document.getElementById('hngGate');
     if (g) g.remove();
+    if (!watching) { watching = true; watchUpdates(); }
     app();
   }
 
