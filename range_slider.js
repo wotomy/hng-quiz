@@ -6,12 +6,14 @@
 (function () {
   const css = `
   .rs { display:inline-flex; align-items:center; gap:12px; vertical-align:middle; }
-  .rs-track { position:relative; margin:0 14px; width:var(--rs-w, 260px); height:28px; cursor:pointer; touch-action:none; user-select:none; }
-  .rs-rail { position:absolute; left:0; right:0; top:13px; height:2px; background:var(--box-line); }
-  .rs-fill { position:absolute; top:12px; height:4px; background:var(--red); }
-  .rs-tick { position:absolute; top:19px; width:1px; height:5px; background:var(--box-line); }
-  .rs-h { position:absolute; top:5px; width:18px; height:18px; box-sizing:border-box; margin-left:-9px; border-radius:50%; background:var(--card); border:2px solid var(--red); }
-  .rs-h:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  .rs-track { position:relative; margin:0 14px; width:var(--rs-w, 260px); height:36px; cursor:pointer; touch-action:none; user-select:none; }
+  .rs-rail { position:absolute; left:0; right:0; top:18px; height:1px; background:var(--box-line); }
+  .rs-fill { position:absolute; top:17px; height:3px; background:var(--text); }
+  .rs-tick { position:absolute; top:14px; width:1px; height:9px; background:var(--box-line); }
+  /* 핸들 = 까맣게 칠한 답안지(OMR) 칸. 안에 회차를 적는다 */
+  .rs-h { position:absolute; top:2px; width:24px; height:32px; margin-left:-12px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--text); color:var(--card); box-shadow:0 0 0 2px var(--bg); font:700 14px/1 var(--num); letter-spacing:0; }
+  .rs-h:focus { z-index:1; outline:none; }
+  .rs-h:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .rs-label { min-width:92px; font-variant-numeric:tabular-nums; }
   .rs-all { font-family:var(--sans); font-size:13px; color:var(--accent); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -29,6 +31,7 @@
     const hLo = el.querySelector('[data-h=lo]'), hHi = el.querySelector('[data-h=hi]'), label = el.querySelector('.rs-label');
     function draw(fire) {
       hLo.style.left = pct(lo) + '%'; hHi.style.left = pct(hi) + '%';
+      hLo.textContent = values[lo]; hHi.textContent = values[hi];
       fill.style.left = pct(lo) + '%'; fill.style.width = (pct(hi) - pct(lo)) + '%';
       label.textContent = lo === hi ? `${values[lo]}회만` : `${values[lo]}회 ~ ${values[hi]}회`;
       if (fire && opt.onChange) opt.onChange(values[lo], values[hi]);
