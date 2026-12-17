@@ -2,7 +2,8 @@
 // - PC 폴더에서 열면: choices_index.js 와 images/, questions/ 를 그대로 쓴다.
 // - 인터넷에 올린 페이지에서는: 시험 내용이 공개 저장소에 없으므로, 토큰으로 내 비공개 Gist 에서 받아 이 기기(IndexedDB)에 보관한다.
 // - '데이터베이스 업데이트' 버튼(퀴즈·보기 통계 공통): PC 폴더에서는 바뀐 묶음을 Gist 에 올리고, 폰에서는 새 판을 바로 받는다.
-//   PC 에서 연 인터넷 페이지에서는 bundle/ 의 파일을 골라 올린다(고르지 않고 닫으면 새 판을 받기만 한다).
+//   PC 에서 연 인터넷 페이지에서는 hng-db 폴더를 처음 한 번 고르면, 그 뒤로는 누르기만 해도 바뀐 묶음을 올린다.
+//   (폴더 연결이 안 되는 브라우저에서는 파일을 고른다. 고르지 않고 닫으면 새 판을 받기만 한다)
 // Gist 에 올릴 묶음 파일은 build_bundle.py 가 bundle/ 폴더에 만든다.
 (function () {
   const NAME = /^hng-content-(data|images|q\d+)\.json$/;
@@ -111,17 +112,47 @@
       document.head.appendChild(s);
     });
   }
-  // PC 폴더: bundle/ 에서 Gist 와 다른 묶음만 올린다
-  async function pushBundle(progress) {
-    await loadScript('bundle/manifest.js');
-    const l = await list(true);
-    const todo = Object.entries(window.HNG_MANIFEST).filter(([n, sha]) => NAME.test(n) && !(l[n] && l[n].raw.includes(sha))).map(x => x[0]);
+  // 묶음을 읽는 두 가지 길: 폴더에서 연 페이지는 script 로, 인터넷 페이지는 연결해 둔 폴더로
+  const fromScript = {
+    async manifest() { await loadScript('bundle/manifest.js'); return window.HNG_MANIFEST; },
+    async text(name) {
+      await loadScript('bundle/' + name + '.js');
+      const b = window.HNG_BUNDLE; window.HNG_BUNDLE = null;
+      if (!b || b.name !== name) throw new Error('묶음 파일이 이상해요: ' + name);
+      return b.text;
+    },
+  };
+  const FOLDER = '@folder'; // 연결한 폴더를 이 기기에 보관하는 이름
+  async function fromFolder(dir) {
+    const bundle = await dir.getDirectoryHandle('bundle').catch(() => dir); // hng-db 를 골라도, bundle 을 골라도 된다
+    const read = async n => (await (await bundle.getFileHandle(n)).getFile()).text();
+    return {
+      async manifest() {
+        const t = await read('manifest.js').catch(() => { const e = new Error('이 폴더에는 올릴 파일이 없어요. 다시 눌러 hng-db 폴더를 골라 주세요'); e.noFolder = true; throw e; });
+        return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+      },
+      text: read,
+    };
+  }
+  // 연결한 폴더를 돌려준다. 처음이면 고르게 한다. 고르지 않고 닫으면 null
+  async function linkedFolder(saved) {
+    if (saved) {
+      const o = { mode: 'read' };
+      if (await saved.queryPermission(o) !== 'granted' && await saved.requestPermission(o) !== 'granted') throw new Error('폴더 읽기를 허용해 주세요');
+      return saved;
+    }
+    try { return await window.showDirectoryPicker({ id: 'hng-db', mode: 'read', startIn: 'documents' }); }
+    catch (e) { if (e.name === 'AbortError') return null; throw e; }
+  }
+  // Gist 와 다른 묶음만 올린다
+  async function pushBundle(src, progress) {
+    const manifest = await src.manifest(), l = await list(true);
+    const todo = Object.entries(manifest).filter(([n, sha]) => NAME.test(n) && !(l[n] && l[n].raw.includes(sha))).map(x => x[0]);
     for (let i = 0; i < todo.length; i++) {
       progress(`올리는 중 ${i + 1}/${todo.length}`);
-      await loadScript('bundle/' + todo[i] + '.js');
-      const b = window.HNG_BUNDLE; window.HNG_BUNDLE = null;
-      if (!b || b.name !== todo[i]) throw new Error('묶음 파일이 이상해요: ' + todo[i]);
-      await send(b.name, b.text, l[b.name]);
+      const text = await src.text(todo[i]);
+      JSON.parse(text);
+      await send(todo[i], text, l[todo[i]]);
     }
     listing = null;
     return todo.length;
@@ -140,28 +171,44 @@
     style.textContent = `.db-update { font:inherit; font-size:13px; font-weight:400; padding:4px 12px; border-radius:6px; border:1px solid #2d5fa8; background:#fff; color:#2d5fa8; cursor:pointer; vertical-align:middle; white-space:nowrap; }
       .db-update:disabled { opacity:.6; cursor:default; } .db-msg { font-size:13px; font-weight:400; color:#777; margin-left:8px; vertical-align:middle; } .db-msg.bad { color:#b3372f; }`;
     document.head.appendChild(style);
-    slot.innerHTML = `<button type="button" class="db-update" title="${local ? '이 폴더의 문제·보기·태그 중 바뀐 것을 내 Gist 에 올려요. 그다음 폰에서도 이 버튼을 누르면 바로 반영돼요.' : pc ? 'hng-db 의 bundle 폴더에서 바뀐 파일을 골라 올려요. 고르지 않고 닫으면 새 내용을 받기만 해요.' : '내 Gist 에 올라온 새 문제·보기·태그를 지금 받아요.'}">${LABEL}</button><span class="db-msg" role="status"></span>`;
+    slot.innerHTML = `<button type="button" class="db-update" title="${local ? '이 폴더의 문제·보기·태그 중 바뀐 것을 내 Gist 에 올려요. 그다음 폰에서도 이 버튼을 누르면 바로 반영돼요.' : pc ? '처음 한 번 hng-db 폴더를 고르면, 다음부터는 누르기만 해도 바뀐 내용을 내 Gist 에 올려요.' : '내 Gist 에 올라온 새 문제·보기·태그를 지금 받아요.'}">${LABEL}</button><span class="db-msg" role="status"></span>`;
     const b = slot.firstChild, m = slot.lastChild;
     const tell = (t, bad) => { m.textContent = t; m.className = 'db-msg' + (bad ? ' bad' : ''); };
     let after = '';
     try { after = sessionStorage.getItem(DONE) || ''; sessionStorage.removeItem(DONE); } catch (e) {}
     if (after) tell(after);
+    const canLink = !local && pc && !!window.showDirectoryPicker;
+    let folder = null;
+    if (canLink) cacheGet(FOLDER).then(d => { folder = d; });
     b.addEventListener('click', async () => {
       if (!GistSync.linked) { tell('퀴즈 페이지의 "기기 연동"에서 먼저 연동해 주세요', true); return; }
       const progress = t => { b.textContent = t; };
       b.disabled = true; tell('');
       try {
         let up = 0, down = 0;
-        if (local) { progress('확인하는 중'); up = await pushBundle(progress); }
+        if (local) { progress('확인하는 중'); up = await pushBundle(fromScript, progress); }
         else {
-          if (pc) { progress('파일을 골라 주세요'); const r = await pickAndUpload(progress); up = r ? r.sent : 0; }
+          if (canLink) {
+            progress(folder ? '확인하는 중' : 'hng-db 폴더를 골라 주세요');
+            const dir = await linkedFolder(folder);
+            if (dir) {
+              progress('확인하는 중');
+              const src = await fromFolder(dir);
+              await src.manifest(); // 맞는 폴더인지 본 다음에 기억한다
+              if (!folder) { folder = dir; await cachePut(FOLDER, dir); }
+              up = await pushBundle(src, progress);
+            }
+          } else if (pc) { progress('파일을 골라 주세요'); const r = await pickAndUpload(progress); up = r ? r.sent : 0; }
           if (!up) { progress('확인하는 중'); down = await pullNew(progress); }
         }
         const msg = up ? '✓ 올렸어요. 폰에서도 이 버튼을 눌러 주세요' : down ? '✓ 새 내용을 받았어요' : '✓ 이미 최신이에요';
         const busy = !!document.getElementById('qform'); // 문제를 푸는 중이면 화면을 바꾸지 않는다
         if (!local && (up || down) && !busy) { try { sessionStorage.setItem(DONE, msg); } catch (e) {} location.reload(); return; }
         tell(msg + (!local && (up || down) ? ' (이 화면에는 다음에 열 때 보여요)' : ''));
-      } catch (e) { tell('업데이트하지 못했어요: ' + e.message, true); }
+      } catch (e) {
+        if (e.noFolder) folder = null; // 폴더를 옮겼거나 잘못 골랐으면 다음에 다시 고르게 한다
+        tell('업데이트하지 못했어요: ' + e.message, true);
+      }
       b.disabled = false; b.textContent = LABEL;
     });
   }
