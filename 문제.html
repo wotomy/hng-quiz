@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 심화 문제 보기</title>
-<link rel="stylesheet" href="theme.css?v=1217c">
-<script src="theme.js?v=1217c"></script>
+<link rel="stylesheet" href="theme.css?v=1217d">
+<script src="theme.js?v=1217d"></script>
 <style>
   main { max-width:800px; margin:0 auto; padding:22px 24px 50px; }
   .pick { display:flex; gap:8px; align-items:center; margin-bottom:14px; }
-  .pick select { font-family:var(--serif); font-size:17px; font-weight:700; height:38px; }
+  .pick select { font-size:17px; font-weight:700; height:38px; }
   .spacer { flex:1; }
   /* 답안지(OMR) 모양 문항 번호 */
   .nums { display:flex; flex-wrap:wrap; gap:7px 6px; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--box-line); }
@@ -20,7 +20,7 @@
   :root[data-theme=light] .qimg { mix-blend-mode:multiply; }
   :root[data-theme=dark] .qimg { border:12px solid #fff; filter:brightness(.88); }
   .bar { display:flex; gap:8px; align-items:center; margin-top:20px; }
-  .answer { display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; margin:22px 0 6px; padding-top:16px; border-top:1px solid var(--box-line); font-size:21px; font-weight:800; color:var(--pen); }
+  .answer { display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; margin:22px 0 6px; padding-top:16px; border-top:1px solid var(--box-line); font-family:var(--serif); font-size:21px; font-weight:800; color:var(--pen); }
   .answer .asks { font-size:14px; font-weight:400; }
   .choice { display:flex; gap:8px; align-items:baseline; padding:9px 10px; }
   .choice .no { flex:none; }
@@ -55,8 +55,8 @@
   <div id="app"></div>
 </main>
 <script src="choices_index.js"></script>
-<script src="gist_sync.js?v=1217c"></script>
-<script src="content_store.js?v=1217c"></script>
+<script src="gist_sync.js?v=1217d"></script>
+<script src="content_store.js?v=1217d"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;

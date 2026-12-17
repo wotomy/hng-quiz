@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 보기 태그 퀴즈</title>
-<link rel="stylesheet" href="theme.css?v=1217c">
-<script src="theme.js?v=1217c"></script>
+<link rel="stylesheet" href="theme.css?v=1217d">
+<script src="theme.js?v=1217d"></script>
 <style>
   main { max-width:1060px; margin:0 auto; padding:26px 24px 50px; }
   .card { max-width:720px; margin:0 auto 34px; }
@@ -35,8 +35,8 @@
   .meter { height:3px; background:var(--line); margin-bottom:10px; }
   .meter i { display:block; height:100%; background:var(--red); }
   .progress { color:var(--muted); font-family:var(--sans); font-size:13px; margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; gap:4px 14px; }
-  .progress .mine { flex:1; }
-  .ask { display:flex; align-items:baseline; gap:9px; font-size:18px; margin-bottom:14px; }
+  .progress .mine { flex:1 0 auto; }
+  .ask { font-family:var(--serif); display:flex; align-items:baseline; gap:9px; font-size:18px; margin-bottom:14px; }
   .ask .qno { position:relative; font-size:24px; line-height:1; }
   .ask .txt { flex:1; }
   .ask u { font-weight:800; text-underline-offset:4px; }
@@ -45,13 +45,13 @@
   .ask .qno.ok::after, .ask .qno.no::after { content:""; position:absolute; pointer-events:none; }
   .ask .qno.ok::after { left:50%; top:50%; width:42px; height:40px; margin:-21px 0 0 -23px; border:3px solid var(--pen); border-radius:52% 48% 55% 45%; transform:rotate(-12deg); }
   .ask .qno.no::after { left:50%; top:50%; width:58px; height:3px; margin:-2px 0 0 -31px; background:var(--pen); border-radius:3px; transform:rotate(-56deg); }
-  .stem { font-size:20px; line-height:1.7; margin:0 0 18px 24px; padding:20px 22px; }
+  .stem { font-family:var(--serif); font-size:20px; line-height:1.7; margin:0 0 18px 24px; padding:20px 22px; }
   .stem img { display:block; max-width:100%; max-height:300px; margin:0 auto; background:#fff; }
   #qform { margin-left:24px; }
   .field { display:flex; align-items:flex-start; gap:12px; margin:10px 0; }
   .field .name { flex:none; height:42px; display:flex; align-items:center; font-weight:700; font-size:17px; }
   .field .body { flex:1; min-width:0; }
-  .field input[type=text] { width:100%; height:42px; font-family:var(--serif); font-size:18px; border-color:var(--ink); }
+  .field input[type=text] { width:100%; height:42px; font-size:17px; border-color:var(--ink); }
   .eras { display:flex; flex-wrap:wrap; gap:6px; }
   .eras button { padding:8px 12px; border-radius:20px; }
   .eras button.sel { background:var(--text); border-color:var(--text); color:var(--card); }
@@ -105,11 +105,11 @@
 <main id="app"></main>
 
 <script src="choices_index.js"></script>
-<script src="answer_aliases.js?v=1217c"></script>
-<script src="range_slider.js?v=1217c"></script>
-<script src="gist_sync.js?v=1217c"></script>
-<script src="content_store.js?v=1217c"></script>
-<script src="quiz_store.js?v=1217c"></script>
+<script src="answer_aliases.js?v=1217d"></script>
+<script src="range_slider.js?v=1217d"></script>
+<script src="gist_sync.js?v=1217d"></script>
+<script src="content_store.js?v=1217d"></script>
+<script src="quiz_store.js?v=1217d"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
