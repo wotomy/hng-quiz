@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 심화 보기 통계</title>
-<link rel="stylesheet" href="theme.css?v=1217d">
-<script src="theme.js?v=1217d"></script>
+<link rel="stylesheet" href="theme.css?v=1217f">
+<script src="theme.js?v=1217f"></script>
 <style>
   body { font-size:15px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
   .controls { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 24px; font-family:var(--sans); font-size:14px; border-bottom:1px solid var(--box-line); }
@@ -138,11 +138,11 @@
 </main>
 
 <script src="choices_index.js"></script>
-<script src="range_slider.js?v=1217d"></script>
-<script src="tag_order.js?v=1217d"></script>
-<script src="gist_sync.js?v=1217d"></script>
-<script src="content_store.js?v=1217d"></script>
-<script src="quiz_store.js?v=1217d"></script>
+<script src="range_slider.js?v=1217f"></script>
+<script src="tag_order.js?v=1217f"></script>
+<script src="gist_sync.js?v=1217f"></script>
+<script src="content_store.js?v=1217f"></script>
+<script src="quiz_store.js?v=1217f"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
@@ -159,7 +159,7 @@ HngContent.start(function () {
   // 선택한 회차의 출제에서 '묻는 것: 값' 태그를 모은다
   function occTags(occ) {
     const m = {};
-    occ.forEach(o => { if (o.asks) { const l = (m[o.asks] = m[o.asks] || []); o.tag.forEach(t => { if (!l.includes(t)) l.push(t); }); } });
+    occ.forEach(o => { if (o.asks && o.tag.length) { const l = (m[o.asks] = m[o.asks] || []); o.tag.forEach(t => { if (!l.includes(t)) l.push(t); }); } });
     return m;
   }
   // 보기들에 붙은 태그를 센다: {종류: {태그: {n: 출제 수, era: {시대: 출제 수}}}}
