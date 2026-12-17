@@ -8,6 +8,8 @@
 !/gist_sync.js
 !/quiz_store.js
 !/content_store.js
+!/theme.css
+!/theme.js
 !/range_slider.js
 !/tag_order.js
 !/answer_aliases.js

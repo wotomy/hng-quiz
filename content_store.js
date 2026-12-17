@@ -167,10 +167,6 @@
   const pc = !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)); // 아이패드는 Mac 이라고 한다
   const LABEL = '⟳ 데이터베이스 업데이트', DONE = 'hng-db-updated';
   function mountUpdate(slot) {
-    const style = document.createElement('style');
-    style.textContent = `.db-update { font:inherit; font-size:13px; font-weight:400; padding:4px 12px; border-radius:6px; border:1px solid #2d5fa8; background:#fff; color:#2d5fa8; cursor:pointer; vertical-align:middle; white-space:nowrap; }
-      .db-update:disabled { opacity:.6; cursor:default; } .db-msg { font-size:13px; font-weight:400; color:#777; margin-left:8px; vertical-align:middle; } .db-msg.bad { color:#b3372f; }`;
-    document.head.appendChild(style);
     slot.innerHTML = `<button type="button" class="db-update" title="${local ? '이 폴더의 문제·보기·태그 중 바뀐 것을 내 Gist 에 올려요. 그다음 폰에서도 이 버튼을 누르면 바로 반영돼요.' : pc ? '처음 한 번 hng-db 폴더를 고르면, 다음부터는 누르기만 해도 바뀐 내용을 내 Gist 에 올려요.' : '내 Gist 에 올라온 새 문제·보기·태그를 지금 받아요.'}">${LABEL}</button><span class="db-msg" role="status"></span>`;
     const b = slot.firstChild, m = slot.lastChild;
     const tell = (t, bad) => { m.textContent = t; m.className = 'db-msg' + (bad ? ' bad' : ''); };
@@ -219,11 +215,10 @@
   const TOKEN_HELP = `<a href="https://github.com/settings/tokens/new?scopes=gist&description=hng-quiz" target="_blank" rel="noopener">GitHub 에서 토큰 만들기</a> (gist 만 체크된 채로 열려요). 만든 토큰을 여기 붙여 넣으세요. 토큰은 이 브라우저에만 저장돼요.`;
   function gate(msg, mode) {
     const box = document.getElementById('hngGate') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hngGate' }));
-    box.style.cssText = 'position:fixed;inset:0;z-index:20;background:#f7f6f3;overflow:auto;padding:24px 16px;font-size:16px;line-height:1.7';
-    const btn = 'font:inherit;padding:8px 16px;border-radius:6px;border:1px solid #2d5fa8;background:#2d5fa8;color:#fff';
-    box.innerHTML = `<div style="max-width:520px;margin:0 auto"><h2 style="font-size:20px">한능검 심화 퀴즈</h2><p id="gateMsg">${esc(msg)}</p>` + (
-      mode === 'token' ? `<form id="gateForm"><input id="gateToken" type="password" autocomplete="off" placeholder="GitHub 토큰 (ghp_...)" style="font:inherit;width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;margin-bottom:10px"><button style="${btn}">연결</button></form><p style="font-size:14px;color:#777">${TOKEN_HELP}</p>`
-      : mode === 'retry' ? `<button id="gateRetry" style="${btn}">다시 시도</button> <button id="gateUpload" style="${btn}">시험 내용 올리기</button> <button id="gateReset" style="font:inherit;padding:8px 16px">토큰 다시 넣기</button><p style="font-size:14px;color:#777">시험 내용 올리기는 PC 에서 한 번만 하면 돼요. hng-db 폴더의 bundle 폴더에 있는 파일을 모두 고르세요.</p>` : '') + '</div>';
+    box.style.cssText = 'position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--text);overflow:auto;padding:32px 16px;font-size:16px;line-height:1.7';
+    box.innerHTML = `<div class="card" style="max-width:560px;margin:0 auto"><h2 style="font-size:20px">한능검 심화 퀴즈</h2><p id="gateMsg">${esc(msg)}</p>` + (
+      mode === 'token' ? `<form id="gateForm"><input id="gateToken" type="password" autocomplete="off" placeholder="GitHub 토큰 (ghp_...)" style="width:100%;margin-bottom:14px"><button class="primary">연결</button></form><p style="font-size:14px;color:var(--muted)">${TOKEN_HELP}</p>`
+      : mode === 'retry' ? `<button id="gateRetry" class="primary">다시 시도</button> <button id="gateUpload" class="primary">시험 내용 올리기</button> <button id="gateReset">토큰 다시 넣기</button><p style="font-size:14px;color:var(--muted)">시험 내용 올리기는 PC 에서 한 번만 하면 돼요. hng-db 폴더의 bundle 폴더에 있는 파일을 모두 고르세요.</p>` : '') + '</div>';
     return box;
   }
   const say = t => { const m = document.getElementById('gateMsg'); if (m) m.textContent = t; };

@@ -4,115 +4,117 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 심화 보기 통계</title>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 <style>
-  :root { --bg:#f7f6f3; --card:#fff; --line:#e3e0da; --text:#222; --muted:#777; --ok:#1d7a46; --ok-bg:#e3f4ea; --no:#b23b3b; --no-bg:#f9e5e5; --accent:#2d5fa8; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; background:var(--bg); color:var(--text); font-size:14px;
-         height:100vh; display:flex; flex-direction:column; overflow:hidden; }
-  header { padding:16px 24px 8px; }
-  h1 { font-size:20px; margin:0 0 4px; }
-  .summary { color:var(--muted); }
-  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:8px 24px 12px; border-bottom:1px solid var(--line); }
-  .controls input[type=search] { width:280px; padding:7px 10px; border:1px solid var(--line); border-radius:6px; font-size:14px; }
-  .controls select, .controls input[type=number] { padding:6px; border:1px solid var(--line); border-radius:6px; font-size:14px; }
-  .controls input[type=number] { width:56px; }
-  .controls label { color:#444; }
-  .rounds label { margin-right:6px; }
-  main { display:grid; grid-template-columns: minmax(0, 1fr) 440px; flex:1; min-height:0; }
+  body { font-size:14px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:12px 24px; border-bottom:3px solid var(--ink); }
+  .controls input[type=search] { width:280px; }
+  .controls input[type=number] { width:64px; }
+  .controls label { font-weight:700; }
+  .controls select, .controls input { margin-left:4px; max-width:230px; }
+  .controls input[type=search] { margin-left:0; max-width:none; }
+  .controls .rs { font-weight:400; }
+  .more-btn { display:none; }
+  .count { margin-left:auto; font-size:14px; }
+  .count b { font-size:18px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 440px; flex:1; min-height:0; }
   .list { overflow:auto; }
-  table { width:100%; border-collapse:collapse; }
-  th { position:sticky; top:0; background:var(--bg); text-align:left; font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line); cursor:pointer; white-space:nowrap; user-select:none; }
+  table { width:100%; border-collapse:separate; border-spacing:0; }
+  th { position:sticky; top:0; z-index:1; background:var(--soft); text-align:left; font-weight:800; padding:9px 10px; border-bottom:2px solid var(--ink); cursor:pointer; white-space:nowrap; user-select:none; }
+  th:hover { background:var(--hover); }
+  th.sorted { background:var(--primary); color:var(--on-primary); }
   th.sorted::after { content:" ▼"; font-size:10px; }
   th.sorted.asc::after { content:" ▲"; }
-  td { padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
-  tr { cursor:pointer; background:var(--card); }
-  tr:hover { background:#f0f4fb; }
-  tr.active { background:#e4ecf8; }
-  td.num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
-  .thumb { height:40px; width:56px; object-fit:contain; vertical-align:middle; margin-right:8px; background:#fafafa; border:1px solid var(--line); border-radius:4px; }
-  .bar { display:inline-block; width:60px; height:8px; background:var(--no-bg); border-radius:4px; overflow:hidden; vertical-align:middle; margin-left:6px; }
+  td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tbody tr { cursor:pointer; background:var(--card); }
+  tbody tr:hover { background:var(--hover); }
+  tbody tr.active { background:var(--active); }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .thumb { height:44px; width:60px; object-fit:contain; vertical-align:middle; margin-right:8px; background:#fff; border:2px solid var(--ink); }
+  .bar { display:inline-block; width:60px; height:12px; background:var(--card); border:2px solid var(--ink); vertical-align:middle; margin-left:8px; }
   .bar i { display:block; height:100%; background:var(--ok); }
-  .chip { display:inline-block; padding:1px 6px; border-radius:10px; font-size:12px; background:#eee; color:#555; margin-right:3px; }
-  .detail { border-left:1px solid var(--line); overflow:auto; padding:16px 20px; background:var(--card); }
-  .detail h2 { font-size:17px; margin:0 0 8px; line-height:1.4; }
-  .detail img.big { max-width:100%; max-height:280px; display:block; margin:4px 0 12px; border:1px solid var(--line); border-radius:6px; background:#fafafa; }
-  .stats { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 14px; }
-  .stats div { background:var(--bg); border-radius:8px; padding:8px 12px; white-space:nowrap; }
-  .stats b { display:block; font-size:18px; }
-  .occ { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
-  .occ .head { display:flex; gap:8px; align-items:center; margin-bottom:4px; font-weight:600; }
-  .badge { font-size:12px; padding:2px 8px; border-radius:10px; font-weight:600; }
-  .badge.ok { background:var(--ok-bg); color:var(--ok); }
-  .badge.no { background:var(--no-bg); color:var(--no); }
-  .badge.neg { background:#fff3d6; color:#8a5a00; }
-  .occ .q { color:#444; }
-  td.miss { color:var(--no); font-weight:600; }
-  td.ago { color:var(--muted); white-space:nowrap; }
+  .chip { background:var(--soft); color:var(--muted); border-color:transparent; margin-right:3px; font-weight:400; white-space:normal; }
+  .chip.era { background:var(--era-bg); color:var(--accent); font-weight:700; }
+  .chip.tag { background:var(--tag-bg); color:var(--tag); }
+  .chip.tag b { font-weight:800; margin-right:4px; }
+  td.miss { color:var(--no); font-weight:800; }
+  td.ago { color:var(--muted); }
   td.miss.zero { color:var(--muted); font-weight:400; }
+  td.era { white-space:nowrap; color:var(--muted); font-size:13px; }
+  .detail { border-left:3px solid var(--ink); overflow:auto; padding:18px 20px; background:var(--card); }
+  .detail h2 { font-size:19px; font-weight:800; margin:0 0 8px; line-height:1.4; }
+  .detail img.big { max-width:100%; max-height:280px; display:block; margin:4px 0 12px; border:2px solid var(--ink); background:#fff; }
+  .tags { margin:0 0 12px; }
+  .stats { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 16px; }
+  .stats div { background:var(--soft); border:2px solid var(--ink); padding:6px 12px; white-space:nowrap; font-size:13px; }
+  .stats b { display:block; font-size:20px; font-weight:800; }
   .stats .mine b { color:var(--no); }
-  .qlink { color:var(--accent); text-decoration:none; }
-  .qlink:hover { text-decoration:underline; }
-  .occ .orig { margin:4px 0 2px 10px; padding-left:8px; border-left:3px solid var(--line); color:#222; }
-  .muted { color:var(--muted); }
-  .chip.era { background:#e8eef8; color:#2d5fa8; }
-  .chip.tag { background:#efe8f5; color:#6a3f8f; }
-  .chip.tag b { font-weight:600; margin-right:3px; }
-  .occ .asks { font-size:13px; color:#6a3f8f; margin-top:4px; }
-  td.era { white-space:nowrap; color:#555; font-size:13px; }
-  .tags { margin:-2px 0 10px; }
-  .reload-btn { font:inherit; font-size:13px; font-weight:400; margin-left:6px; padding:4px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--text); cursor:pointer; vertical-align:middle; }
-  .file-ok { font-size:13px; font-weight:400; color:var(--ok); margin-left:6px; vertical-align:middle; }
-  .file-err { font-size:13px; font-weight:400; color:var(--no); margin-left:6px; vertical-align:middle; }
-  .reload-btn.done { border-color:var(--ok); color:var(--ok); }
-  .quiz-btn { font-size:14px; font-weight:600; margin-left:10px; padding:4px 14px; border-radius:6px; background:var(--accent); color:#fff; text-decoration:none; vertical-align:middle; }
+  .occ { border:2px solid var(--ink); padding:10px 12px; margin-bottom:10px; }
+  .occ .head { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; margin-bottom:4px; font-weight:700; }
+  .occ .q { color:var(--muted); }
+  .occ .asks { font-size:13px; margin-top:4px; }
+  .file-ok { font-weight:700; margin-right:6px; }
+  .file-err { background:var(--no-bg); color:var(--no); font-weight:700; padding:2px 6px; }
+  .summary { font-size:12px; color:var(--muted); padding:20px 12px; text-align:center; }
   .empty { padding:40px; color:var(--muted); text-align:center; }
   .close-detail { display:none; }
   @media (max-width:800px) {
-    header { padding:12px 12px 6px; }
-    .summary { display:none; }
-    #rounds { --rs-w:180px; }
-    .controls { padding:6px 12px 10px; gap:8px; max-height:34vh; overflow:auto; }
-    .controls input[type=search] { width:100%; font-size:16px; }
-    main { display:block; overflow:auto; }
+    body { height:auto; display:block; overflow:visible; }
+    .controls { padding:12px; gap:10px; }
+    .controls input[type=search] { flex:1; width:0; min-width:0; }
+    .more-btn { display:inline-flex; min-height:40px; }
+    .controls .filter { display:none; }
+    .controls.open .filter { display:flex; flex-wrap:wrap; align-items:center; gap:4px; width:100%; }
+    .controls.open .filter select { flex:1; min-width:0; max-width:none; }
+    .count { margin:0; width:100%; }
+    #rounds { --rs-w:min(180px, 42vw); gap:8px; }
+    main { display:block; }
     .list { overflow:visible; }
-    th, td { padding:8px 6px; }
+    th, td { padding:10px 8px; }
     th:nth-child(2), td:nth-child(2), th:nth-child(5), td:nth-child(5), .bar { display:none; }
-    th { white-space:normal; font-size:12px; }
+    th { white-space:normal; overflow-wrap:normal; font-size:12px; }
     .detail { display:none; }
     .detail.open { display:block; position:fixed; inset:0; z-index:5; border:none; padding:16px; }
-    .close-detail { display:block; position:sticky; top:0; margin-left:auto; font:inherit; padding:8px 16px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+    .close-detail { display:flex; position:sticky; top:0; margin-left:auto; }
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>한능검 심화 보기 통계 <a class="quiz-btn" href="퀴즈.html">퀴즈</a>
+<header class="top">
+  <h1>한능검 심화</h1>
+  <nav class="nav"><a href="퀴즈.html">퀴즈</a><a href="보기_통계.html" aria-current=page>보기 통계</a><a href="문제.html">문제 보기</a></nav>
+  <div class="tools">
+    <button class="small" id="reload" title="퀴즈 기록(내 오답, 마지막 풂)을 다시 읽어요. 검색·필터·고른 보기는 그대로예요.">↻ 기록 새로고침</button>
+    <span id="dbUpdate"></span>
     <span id="fileState"></span>
-    <button class="reload-btn" id="reload" title="퀴즈 기록(내 오답, 마지막 풂)을 다시 읽어요. 검색·필터·고른 보기는 그대로예요.">↻ 기록 새로고침</button>
-    <span id="dbUpdate"></span></h1>
-  <div class="summary" id="summary"></div>
+  </div>
+  <button type="button" class="theme-btn" data-theme-toggle>☾ 어둡게</button>
 </header>
-<div class="controls">
+<div class="controls" id="controls">
   <input type="search" id="q" placeholder="보기·태그 검색 (예: 양현고, 광종)">
-  <label>종류
+  <button type="button" class="more-btn" id="more" aria-expanded="false">조건 ▾</button>
+  <label class="filter">종류
     <select id="type">
       <option value="all">전체</option>
       <option value="text">글 보기</option>
       <option value="image">그림 보기</option>
     </select>
   </label>
-  <label>정답 여부
+  <label class="filter">정답 여부
     <select id="ans">
       <option value="all">전체</option>
       <option value="answered">정답이었던 적 있음</option>
       <option value="never">정답이었던 적 없음</option>
     </select>
   </label>
-  <label>시대 <select id="era"><option value="all">전체</option></select></label>
-  <label>태그 <select id="tkind"><option value="all">종류 전체</option></select>
+  <label class="filter">시대 <select id="era"><option value="all">전체</option></select></label>
+  <label class="filter">태그 <select id="tkind"><option value="all">종류 전체</option></select>
     <select id="tval"><option value="all">전체</option></select></label>
-  <label>최소 출제 <input type="number" id="min" value="1" min="1"> 회</label>
-  <label>회차 <span id="rounds"></span></label>
+  <label class="filter">최소 출제 <input type="number" id="min" value="1" min="1"> 회</label>
+  <label class="filter">회차 <span id="rounds"></span></label>
+  <button type="button" class="small filter" id="resetAll">조건 지우기</button>
+  <span class="count">보기 <b id="count"></b>개</span>
 </div>
 <main>
   <div class="list">
@@ -128,7 +130,8 @@
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
-    <div class="empty" id="empty" hidden>조건에 맞는 보기가 없어요.</div>
+    <div class="empty" id="empty" hidden>조건에 맞는 보기가 없어요. "조건 지우기"를 누르면 처음으로 돌아가요.</div>
+    <div class="summary" id="summary"></div>
   </div>
   <aside class="detail" id="detail"><div class="muted">왼쪽 목록에서 보기를 누르면 출제된 문항이 여기 나와요.</div></aside>
 </main>
@@ -224,7 +227,7 @@ HngContent.start(function () {
   $('tkind').addEventListener('input', () => { $('tval').value = 'all'; });
   const untagged = data.items.filter(it => !it.era).length;
   $('summary').textContent =
-    `${allRounds.map(r => r + '회').join(', ')} · 서로 다른 보기 ${data.total_choices}개 · 기호만 있는 보기 ${data.skipped_symbol_choices.length}개 제외 · 갱신 ${data.generated_at.replace('T', ' ')}` +
+    `${allRounds[0]}~${allRounds[allRounds.length - 1]}회 · 서로 다른 보기 ${data.total_choices}개 · 기호만 있는 보기 ${data.skipped_symbol_choices.length}개 제외 · 갱신 ${data.generated_at.replace('T', ' ')}` +
     (untagged ? ` · 시대 없는 보기 ${untagged}개` : '');
 
   makeRangeSlider($('rounds'), allRounds, { onChange(lo, hi) {
@@ -259,7 +262,7 @@ HngContent.start(function () {
   function fileState() {
     const st = QuizStore.state, el = $('fileState');
     el.innerHTML = st === 'connected' ? `<span class="file-ok" title="퀴즈 기록을 이 파일에서 읽어요">✓ ${esc(QuizStore.fileName)}</span>`
-      : st === 'need-permission' ? `<button class="reload-btn" id="fileAllow">${esc(QuizStore.fileName)} 허용하기</button>`
+      : st === 'need-permission' ? `<button class="small" id="fileAllow">${esc(QuizStore.fileName)} 허용하기</button>`
       : st === 'error' ? `<span class="file-err" title="${esc(QuizStore.error)}">기록 파일을 읽지 못했어요</span>` : '';
     const gs = GistSync.state;
     if (gs !== 'off') el.insertAdjacentHTML('beforeend', gs === 'ok' ? '<span class="file-ok">✓ 연동됨</span>' : `<span class="file-err">${esc(GistSync.error)}</span>`);
@@ -327,6 +330,7 @@ HngContent.start(function () {
       return d || (y.count - x.count) || x.text.localeCompare(y.text, 'ko');
     });
     $('empty').hidden = rows.length > 0;
+    $('count').textContent = rows.length.toLocaleString();
     $('rows').innerHTML = rows.map(v => {
       const it = v.item;
       const label = it.type === 'image'
@@ -400,6 +404,17 @@ HngContent.start(function () {
     render();
   });
   ['q', 'type', 'ans', 'min', 'era', 'tkind', 'tval'].forEach(id => $(id).addEventListener('input', render));
+  $('resetAll').addEventListener('click', () => {
+    $('q').value = ''; $('min').value = 1;
+    ['type', 'ans', 'era', 'tkind', 'tval'].forEach(id => { $(id).value = 'all'; });
+    document.querySelector('#rounds .rs-all').click();
+    render();
+  });
+  // 좁은 화면: 조건은 접어 두고 검색만 보인다
+  $('more').addEventListener('click', () => {
+    const open = $('controls').classList.toggle('open');
+    $('more').textContent = open ? '접기 ▴' : '조건 ▾'; $('more').setAttribute('aria-expanded', open);
+  });
   // 주소 끝에 #보기키 가 있으면 그 보기를 골라 둔다 (문제.html 의 '통계' 링크)
   const fromHash = decodeURIComponent(location.hash.slice(1));
   if (fromHash && data.items.some(x => x.key === fromHash)) activeKey = fromHash;

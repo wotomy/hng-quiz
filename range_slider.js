@@ -7,13 +7,13 @@
   const css = `
   .rs { display:inline-flex; align-items:center; gap:12px; vertical-align:middle; }
   .rs-track { position:relative; margin:0 14px; width:var(--rs-w, 260px); height:28px; cursor:pointer; touch-action:none; user-select:none; }
-  .rs-rail { position:absolute; left:0; right:0; top:12px; height:4px; border-radius:2px; background:#ddd8cf; }
-  .rs-fill { position:absolute; top:12px; height:4px; border-radius:2px; background:#2d5fa8; }
-  .rs-tick { position:absolute; top:18px; width:1px; height:5px; background:#c9c3b8; }
-  .rs-h { position:absolute; top:5px; width:18px; height:18px; margin-left:-9px; border-radius:50%; background:#fff; border:2px solid #2d5fa8; box-shadow:0 1px 3px rgba(0,0,0,.2); outline:none; }
-  .rs-h:focus { box-shadow:0 0 0 3px rgba(45,95,168,.3); }
-  .rs-label { min-width:92px; font-variant-numeric:tabular-nums; }
-  .rs-all { font-size:12px; color:#2d5fa8; cursor:pointer; }`;
+  .rs-rail { position:absolute; left:0; right:0; top:10px; height:8px; box-sizing:border-box; border:2px solid var(--ink); background:var(--card); }
+  .rs-fill { position:absolute; top:10px; height:8px; background:var(--ink); }
+  .rs-tick { position:absolute; top:20px; width:2px; height:5px; margin-left:-1px; background:var(--muted); }
+  .rs-h { position:absolute; top:4px; width:20px; height:20px; box-sizing:border-box; margin-left:-10px; background:var(--primary); border:2px solid var(--ink); }
+  .rs-h:focus { outline:3px solid var(--accent); outline-offset:1px; }
+  .rs-label { min-width:92px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .rs-all { font-size:13px; font-weight:600; color:var(--accent); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   window.makeRangeSlider = function (el, values, opt = {}) {

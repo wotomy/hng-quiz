@@ -4,99 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 보기 태그 퀴즈</title>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 <style>
-  :root { --bg:#f7f6f3; --card:#fff; --line:#e3e0da; --text:#222; --muted:#777; --ok:#1d7a46; --ok-bg:#e3f4ea; --no:#b23b3b; --no-bg:#f9e5e5; --accent:#2d5fa8; --tag:#6a3f8f; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
-  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:16px 24px; border-bottom:1px solid var(--line); }
-  h1 { font-size:20px; margin:0; }
-  a.btn, button { font:inherit; font-size:14px; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; text-decoration:none; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-  button:disabled { opacity:.45; cursor:default; }
-  main { max-width:760px; margin:24px auto; padding:0 20px 40px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 24px; margin-bottom:16px; }
-  .card h2 { font-size:16px; margin:0 0 12px; }
-  .sec { font-size:13px; color:var(--muted); font-weight:600; margin:18px 0 4px; padding-top:12px; border-top:1px solid var(--line); }
+  main { max-width:780px; margin:28px auto; padding:0 20px 40px; }
+  .card h2 { font-size:18px; font-weight:800; margin:0 0 12px; }
+  .sec { font-size:16px; font-weight:800; margin:24px 0 8px; padding-top:18px; border-top:2px solid var(--ink); }
   .sec:first-child { margin-top:0; padding-top:0; border-top:none; }
-  .row { margin:6px 0; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; min-height:34px; }
-  .row > .label { flex:none; width:80px; color:#555; }
-  .row > label { display:inline-flex; align-items:center; gap:4px; }
-  .row select { font:inherit; font-size:14px; height:32px; padding:0 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); }
-  .row .mini { margin-left:0; }
-  .fold { flex-basis:100%; margin:4px 0 6px; padding-left:88px; }
+  .row { margin:8px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:36px; }
+  .row > .label { flex:none; width:80px; font-weight:600; color:var(--muted); }
+  .row > label { display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  .fold { flex-basis:100%; margin:4px 0 6px; padding-left:90px; }
   .fold .checks { max-width:100%; }
-  .sum { color:#333; }
-  .checks { display:inline-flex; flex-wrap:wrap; gap:6px 12px; max-width:calc(100% - 96px); }
-  .checks label { white-space:nowrap; display:inline-flex; align-items:center; gap:4px; }
-  .mini { font-size:12px; color:var(--accent); cursor:pointer; margin-left:6px; }
-  .muted { color:var(--muted); }
-  .progress { color:var(--muted); font-size:13px; margin-bottom:8px; display:flex; justify-content:space-between; }
+  .sum { font-weight:600; }
+  .checks { display:inline-flex; flex-wrap:wrap; gap:8px 14px; max-width:calc(100% - 96px); }
+  .checks label { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .mini { font-size:13px; font-weight:600; color:var(--accent); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .meter { height:12px; border:2px solid var(--ink); background:var(--card); margin-bottom:10px; }
+  .meter i { display:block; height:100%; background:var(--primary); }
+  .progress { color:var(--muted); font-size:13px; margin-bottom:14px; display:flex; justify-content:space-between; gap:2px 12px; flex-wrap:wrap; }
+  .progress b { color:var(--text); font-size:15px; }
   .progress .mine { margin-left:10px; }
-  button.small { padding:4px 12px; font-size:13px; }
-  .ok-text { color:var(--ok); }
-  .no-text { color:var(--no); }
-  .stem { font-size:20px; line-height:1.5; font-weight:600; margin:4px 0 18px; }
-  .stem img { display:block; max-width:100%; max-height:300px; margin:0 auto; border:1px solid var(--line); border-radius:6px; }
+  .stem { font-size:22px; line-height:1.5; font-weight:700; margin:4px 0 20px; }
+  .stem img { display:block; max-width:100%; max-height:300px; margin:0 auto; border:2px solid var(--ink); background:#fff; }
   .field { display:flex; align-items:flex-start; gap:12px; margin:10px 0; }
-  .field .name { width:88px; flex:none; padding-top:7px; font-weight:600; color:var(--tag); }
-  .field .body { flex:1; }
-  .field input[type=text] { width:100%; padding:7px 10px; font-size:15px; border:1px solid var(--line); border-radius:6px; }
-  .eras { display:flex; flex-wrap:wrap; gap:6px; }
-  .eras button { padding:5px 10px; font-size:13px; }
-  .eras button.sel { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .field.ok input, .eras.ok button.sel { border-color:var(--ok); }
-  .verdict { font-size:13px; margin-top:4px; }
-  .verdict.ok { color:var(--ok); }
-  .verdict.no { color:var(--no); }
-  .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
-  .occ { border-top:1px solid var(--line); padding:8px 0; font-size:13px; }
-  .occ.cur { background:#f3f0fa; margin:0 -10px; padding:8px 10px; border-radius:6px; }
-  .badge.this { background:#e8e0f5; color:var(--tag); }
-  .qlink { color:var(--accent); text-decoration:none; }
-  .qlink:hover { text-decoration:underline; }
-  .occ .q { color:#444; margin-top:3px; }
-  .occ .orig { margin:3px 0 0 10px; padding-left:8px; border-left:3px solid var(--line); color:#222; }
-  .occ .asks { color:var(--tag); }
-  .badge { font-size:12px; padding:1px 7px; border-radius:10px; font-weight:600; }
-  .badge.ok { background:var(--ok-bg); color:var(--ok); }
-  .badge.no { background:var(--no-bg); color:var(--no); }
-  .score { font-size:28px; font-weight:700; }
-  .wrong { border-top:1px solid var(--line); padding:8px 0; }
-  .wrong .ans { font-size:13px; color:var(--tag); }
-  .hint { font-size:12px; color:var(--muted); margin-top:6px; }
-  .row input.token { font:inherit; font-size:14px; height:32px; padding:0 8px; width:220px; border:1px solid var(--line); border-radius:6px; }
-  .sync-help { flex-basis:100%; padding-left:88px; font-size:13px; color:var(--muted); line-height:1.6; }
-  .sync-help a { color:var(--accent); }
-  .danger { margin-top:28px; padding:0 24px; }
-  .danger summary { padding:14px 0; cursor:pointer; color:var(--muted); font-size:14px; }
-  .danger-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--line); font-size:14px; }
-  button.danger-btn { flex:none; color:var(--no); border-color:var(--no); }
+  .field .name { flex:none; min-width:80px; min-height:44px; display:flex; align-items:center; justify-content:center; padding:0 10px; font-weight:800; background:var(--tag-bg); color:var(--tag); border:2px solid var(--ink); }
+  .field .body { flex:1; min-width:0; }
+  .field input[type=text] { width:100%; height:44px; font-size:17px; font-weight:600; }
+  .eras { display:flex; flex-wrap:wrap; gap:8px; }
+  .eras button { padding:6px 10px; font-size:13px; box-shadow:2px 2px 0 var(--shadow); }
+  .eras button.sel { background:var(--primary); color:var(--on-primary); }
+  .verdict:not(:empty) { margin-top:12px; padding:10px 12px; border:2px solid var(--ink); font-size:16px; font-weight:700; }
+  .verdict.ok { background:var(--ok-bg); color:var(--ok); }
+  .verdict.no { background:var(--no-bg); color:var(--no); }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; justify-content:flex-end; align-items:center; margin-top:20px; }
+  .actions button { min-height:42px; }
+  #start { font-size:17px; padding:10px 32px; }
+  .occ { border-top:2px solid var(--line); padding:12px 0; font-size:14px; }
+  .occ.cur { background:var(--soft); border:2px solid var(--ink); padding:12px; margin-bottom:8px; }
+  .occ .q { color:var(--muted); margin-top:4px; }
+  .score { font-size:44px; line-height:1.2; font-weight:800; }
+  .wrong { border-top:2px solid var(--line); padding:10px 0; }
+  .wrong .ans { font-size:14px; color:var(--tag); font-weight:600; }
+  .sync-help { flex-basis:100%; padding-left:90px; font-size:13px; color:var(--muted); line-height:1.6; }
+  .row input.token { width:220px; }
+  .danger { padding:0 24px; box-shadow:none; border-width:2px; }
+  .danger summary { padding:14px 0; cursor:pointer; color:var(--muted); font-size:14px; font-weight:600; }
+  .danger-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-top:2px solid var(--line); font-size:14px; }
+  button.danger-btn { flex:none; color:var(--no); }
   @media (max-width:640px) {
-    .danger { padding:0 16px; }
-    header { padding:12px 16px; }
-    main { margin:12px auto; padding:0 10px 30px; }
-    .card { padding:16px; }
-    .row { gap:4px 8px; }
-    .row > .label { width:100%; font-size:13px; }
-    .fold, .sync-help { padding-left:0; }
+    main { margin:16px auto; padding:0 12px 30px; }
+    .danger { padding:0 14px; }
+    .row > .label { width:100%; font-size:13px; min-height:0; }
+    #roundRange { --rs-w:min(170px, 42vw); gap:8px; } .fold, .sync-help { padding-left:0; }
     .checks { max-width:100%; }
-    .mini { padding:6px 2px; font-size:13px; }
-    .row select, .row input.token, .field input[type=text] { font-size:16px; max-width:100%; }
-    .progress { flex-wrap:wrap; gap:2px 10px; }
-    .stem { font-size:18px; }
-    .field { flex-direction:column; gap:4px; }
-    .field .name { padding-top:0; }
+    .mini { padding:6px 2px; }
+    .stem { font-size:19px; }
+    .field { flex-direction:column; gap:0; }
+    .field .name { min-height:32px; border-bottom:none; }
     .field .body { width:100%; }
-    .actions button { min-height:42px; }
+    .actions button { flex:1; }
+    .actions .muted { flex-basis:100%; }
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>보기 태그 퀴즈</h1>
-  <a class="btn" href="보기_통계.html">← 보기 통계</a>
-  <span id="dbUpdate"></span>
-  <span class="muted" id="syncMark" style="margin-left:auto;font-size:13px"></span>
+<header class="top">
+  <h1>한능검 심화</h1>
+  <nav class="nav"><a href="퀴즈.html" aria-current=page>퀴즈</a><a href="보기_통계.html">보기 통계</a><a href="문제.html">문제 보기</a></nav>
+  <div class="tools"><span id="dbUpdate"></span><span id="syncMark"></span></div>
+  <button type="button" class="theme-btn" data-theme-toggle>☾ 어둡게</button>
 </header>
 <main id="app"></main>
 
@@ -279,8 +256,8 @@ HngContent.start(function () {
           <option value="freq" ${settings.order === 'freq' ? 'selected' : ''}>자주 나온 보기 위주 (1번만 나온 보기 제외)</option>
           <option value="random" ${settings.order === 'random' ? 'selected' : ''}>무작위</option>
         </select></div>
-      <div class="actions"><span class="muted" id="poolInfo" style="margin-right:auto;padding-top:7px"></span>
-        <button class="primary" id="start">시작</button></div>
+      <div class="actions"><span class="muted" id="poolInfo" style="margin-right:auto"></span>
+        <button class="primary" id="start">퀴즈 시작</button></div>
     </div>
     ${dangerZone(wrongN || Object.keys(loadMisses()).length, rightN + onceN)}`;
     const dz = document.getElementById('danger');
@@ -396,7 +373,8 @@ HngContent.start(function () {
       ? `<img src="${esc(HngContent.src(it.image))}" alt="">`
       : esc(cur.field.occ ? cur.field.occ.original_text : it.text);
     app.innerHTML = `<div class="card">
-      <div class="progress"><span>${quiz.i + 1} / ${quiz.list.length}${mine(it)}</span><span>출제 ${it.count}번 · ${[...new Set(it.occurrences.map(o => o.round))].sort((x, y) => x - y).join(', ')}회</span></div>
+      <div class="meter"><i style="width:${(quiz.i + 1) / quiz.list.length * 100}%"></i></div>
+      <div class="progress"><span><b>${quiz.i + 1} / ${quiz.list.length}</b>${mine(it)}</span><span>출제 ${it.count}번 · ${[...new Set(it.occurrences.map(o => o.round))].sort((x, y) => x - y).join(', ')}회</span></div>
       <div class="stem">${stem}</div>
       <form id="qform" autocomplete="off">
         ${fields.map((f, n) => `<div class="field" data-n="${n}"><div class="name">${esc(f.kind)}</div><div class="body">
@@ -433,7 +411,7 @@ HngContent.start(function () {
         v.className = 'verdict ' + (ok ? 'ok' : 'no');
         v.textContent = (ok ? '맞음' : '틀림') + ' · 정답: ' + f.answers.join(', ');
         if (f.kind !== ERA_FIELD) box.querySelector('input').readOnly = true;
-        else app.querySelectorAll('.eras button').forEach(b => { if (b.dataset.era === f.answers[0]) b.style.outline = '2px solid var(--ok)'; });
+        else app.querySelectorAll('.eras button').forEach(b => { if (b.dataset.era === f.answers[0]) b.style.background = 'var(--ok-bg)'; });
         return { kind: f.kind, input, ok, answers: f.answers };
       });
       const allOk = res.every(r => r.ok);
