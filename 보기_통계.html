@@ -174,9 +174,28 @@ HngContent.start(function () {
 
   fillSelect('era', eras);
   fillSelect('tkind', data.tag_kinds || []);
+  // 왕 태그는 나라별로 묶고 재위 순서로 늘어놓는다. 새 회차에 나올 왕까지 미리 적어 둔다.
+  // 두 나라에 같은 이름이 있으면 태그에 나라를 붙인다(고려 성종, 조선 성종). 여기 없는 이름은 맨 아래 '기타'에 모인다.
+  const KINGS = {
+    '고구려': '동명성왕,유리왕,대무신왕,태조왕,고국천왕,산상왕,동천왕,미천왕,고국원왕,소수림왕,고국양왕,광개토 대왕,장수왕,문자왕,안장왕,양원왕,평원왕,영양왕,영류왕,보장왕',
+    '백제': '온조왕,고이왕,근초고왕,근구수왕,침류왕,아신왕,전지왕,비유왕,개로왕,문주왕,동성왕,무령왕,성왕,위덕왕,무왕,의자왕',
+    '신라 (통일 신라 포함)': '박혁거세,내물 마립간,실성 마립간,눌지 마립간,자비 마립간,소지 마립간,지증왕,법흥왕,진흥왕,진지왕,진평왕,선덕 여왕,진덕 여왕,태종 무열왕,문무왕,신문왕,효소왕,성덕왕,경덕왕,혜공왕,선덕왕,원성왕,헌덕왕,흥덕왕,신무왕,문성왕,헌강왕,진성 여왕,효공왕,경애왕,경순왕',
+    '발해': '발해 고왕,발해 무왕,발해 문왕,발해 선왕',
+    '후삼국': '견훤,궁예',
+    '고려': '태조 왕건,고려 혜종,고려 정종,광종,고려 경종,고려 성종,목종,고려 현종,덕종,문종,고려 선종,고려 숙종,예종,인종,의종,고려 명종,신종,희종,강종,고려 고종,원종,충렬왕,충선왕,충숙왕,충혜왕,충목왕,충정왕,공민왕,우왕,창왕,공양왕',
+    '조선·대한 제국': '태조 이성계,조선 정종,태종,세종,조선 문종,단종,세조,조선 예종,조선 성종,연산군,중종,조선 인종,조선 명종,선조,광해군,인조,효종,조선 현종,조선 숙종,조선 경종,영조,정조,순조,헌종,철종,흥선 대원군,고종,순종',
+  };
+  function fillKings(names) {
+    const left = new Set(names);
+    const groups = Object.entries(KINGS).map(([g, l]) => [g, l.split(',').filter(n => left.delete(n))]);
+    groups.push(['기타', [...left]]);
+    $('tval').insertAdjacentHTML('beforeend', groups.filter(([, l]) => l.length).map(([g, l]) =>
+      `<optgroup label="${esc(g)}">${l.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`).join(''));
+  }
   function refillValues() {
     $('tval').innerHTML = '<option value="all">전체</option>';
-    fillSelect('tval', tagValues($('tkind').value));
+    if ($('tkind').value === '왕') fillKings(tagValues('왕'));
+    else fillSelect('tval', tagValues($('tkind').value));
   }
   refillValues();
   $('tkind').addEventListener('input', refillValues);
