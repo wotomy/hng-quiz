@@ -1,10 +1,11 @@
 /* 퀴즈·보기 통계·문제 보기가 같이 쓰는 디자인 (한능검 시험지 느낌: 흰 종이, 명조 글꼴, 진홍 굵은 줄, 가는 단 구분선, 파스텔 자료 상자)
    색은 여기 변수로만 정한다. 어두운 화면은 theme.js 가 <html data-theme="dark"> 를 붙여 바꾼다.
-   명조 글꼴은 조선일보명조체. 기기에 깔려 있으면 그것을, 아니면 눈누(jsDelivr)에서 받아 쓴다. */
-@font-face { font-family:"Chosunilbo Myungjo"; font-display:swap; src:local("조선일보명조"), local("ChosunilboNM"), local("Chosunilbo_myungjo"), url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff") format("woff"); }
+   명조 글꼴은 KoPubWorld 바탕체. 기기에 깔려 있으면 그것을, 아니면 jsDelivr 에서 받아 쓴다. */
+@font-face { font-family:"KoPubWorld Batang"; font-weight:400; font-display:swap; src:local("KoPubWorld바탕체 Medium"), local("KoPubWorldBatangMedium"), local("KoPubWorldBatangPM"), url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Batang-Medium.woff2") format("woff2"); }
+@font-face { font-family:"KoPubWorld Batang"; font-weight:700; font-display:swap; src:local("KoPubWorld바탕체 Bold"), local("KoPubWorldBatangBold"), local("KoPubWorldBatangPB"), url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Batang-Bold.woff2") format("woff2"); }
 :root {
   color-scheme: light;
-  --serif:"Chosunilbo Myungjo","HCR Batang","함초롬바탕","AppleMyungjo","Noto Serif KR","Noto Serif CJK KR",Batang,serif;
+  --serif:"KoPubWorld Batang","HCR Batang","함초롬바탕","AppleMyungjo","Noto Serif KR","Noto Serif CJK KR",Batang,serif;
   --sans:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
   --num:"Times New Roman",Times,var(--serif);
   --bg:#fffefb; --card:#fffefb; --soft:#f3f2ee; --ink:#33312e; --line:#d9d6cf; --text:#1d1b19; --muted:#65615b;
