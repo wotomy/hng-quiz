@@ -82,6 +82,7 @@ input[type=checkbox] { width:17px; height:17px; margin:0; accent-color:var(--pri
 [data-kind="시대"] { --kh:236; --ks:1; }
 [data-kind="시기"] { --kh:260; --ks:1; }
 [data-kind="기구"] { --kh:285; --ks:1; }
+[data-kind="신문"] { --kh:35; --ks:.45; }
 [data-kind="제도"] { --kh:215; --ks:.35; }
 [data-kind="사상·종교"] { --kh:310; --ks:1; }
 [data-kind="사건"] { --kh:338; --ks:1; }
