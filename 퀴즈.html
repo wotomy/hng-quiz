@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 보기 태그 퀴즈</title>
-<link rel="stylesheet" href="theme.css?v=1217d">
-<script src="theme.js?v=1217d"></script>
+<link rel="stylesheet" href="theme.css?v=1217e">
+<script src="theme.js?v=1217e"></script>
 <style>
   main { max-width:1060px; margin:0 auto; padding:26px 24px 50px; }
   .card { max-width:720px; margin:0 auto 34px; }
@@ -105,11 +105,11 @@
 <main id="app"></main>
 
 <script src="choices_index.js"></script>
-<script src="answer_aliases.js?v=1217d"></script>
-<script src="range_slider.js?v=1217d"></script>
-<script src="gist_sync.js?v=1217d"></script>
-<script src="content_store.js?v=1217d"></script>
-<script src="quiz_store.js?v=1217d"></script>
+<script src="answer_aliases.js?v=1217e"></script>
+<script src="range_slider.js?v=1217e"></script>
+<script src="gist_sync.js?v=1217e"></script>
+<script src="content_store.js?v=1217e"></script>
+<script src="quiz_store.js?v=1217e"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
@@ -171,6 +171,7 @@ HngContent.start(function () {
     kinds: new Set(kinds.filter(k => k !== '시기' && k !== '사건')),
     count: 10,
     order: 'freq',
+    oldFirst: false, // 안 푼 보기 → 푼 지 오래된 보기 순으로 먼저
     withEra: false, // 시대 구분은 문제로 내지 않음 (사용자 요청)
     images: true,
     wrongOnly: false,
@@ -276,6 +277,7 @@ HngContent.start(function () {
           <option value="freq" ${settings.order === 'freq' ? 'selected' : ''}>자주 나온 보기 위주 (1번만 나온 보기 제외)</option>
           <option value="random" ${settings.order === 'random' ? 'selected' : ''}>무작위</option>
         </select></div>
+      <div class="row"><span class="label">먼저 내기</span><label><input type="checkbox" id="oldFirst" ${settings.oldFirst ? 'checked' : ''}> 안 푼 보기, 푼 지 오래된 보기부터</label></div>
         </section>
         <section class="item"><h3 class="sec"><span class="num">4.</span>내 기록</h3>
       <div class="row"><span class="label">기기 연동</span>${syncRow()}</div>
@@ -336,6 +338,7 @@ HngContent.start(function () {
     bind('skipDone', t => settings.skipDone = t.checked);
     bind('answeredOnly', t => settings.answeredOnly = t.checked);
     bind('count', t => settings.count = Number(t.value));
+    bind('oldFirst', t => settings.oldFirst = t.checked);
     bind('order', t => settings.order = t.value);
     const cw = document.getElementById('clearWrong');
     if (cw) cw.addEventListener('click', () => { if (confirm('저장된 오답 기록과 틀린 횟수 기록을 지울까요?' + everywhere())) { saveWrong({}); saveMisses({}); settings.wrongOnly = false; renderStart(); } });
@@ -356,22 +359,39 @@ HngContent.start(function () {
   let quiz = null;
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  // 마지막으로 푼 시각. 한 번도 안 풀었으면 -1, 풀었지만 시각 기록이 없으면(예전 기록) 0. 보기별(item.key)·문제별(qkey) 값을 같이 담는다
+  function lastSolved() {
+    const at = new Map();
+    const put = (k, t) => [k, k.slice(0, k.lastIndexOf('|'))].forEach(x => at.set(x, Math.max(at.get(x) || 0, t)));
+    [SEEN, RIGHT, WRONG, MISSES].forEach(n => Object.keys(load(n)).forEach(k => put(k, 0)));
+    Object.entries(load('hng-quiz-last')).forEach(([k, t]) => put(k, t));
+    return k => at.has(k) ? at.get(k) : -1;
+  }
+
   function startQuiz(items) {
     let list = [...items];
+    const last = settings.oldFirst ? lastSolved() : null;
+    // 같은 순위(안 푼 보기끼리 등)에서는 앞에서 정한 순서를 그대로 둔다
+    const oldFirst = () => { if (last) list.sort((a, b) => last(a.key) - last(b.key)); };
     if (settings.order === 'freq') {
       // 출제 수의 2.5제곱에 비례하는 확률로 뽑는다 (자주 나온 보기 위주, 2~4번 나온 보기도 조금 섞임)
       const W = 2.5;
       list = list.map(it => [Math.pow(Math.random(), 1 / Math.pow(it.count, W)), it])
         .sort((a, b) => b[0] - a[0]).map(x => x[1]);
+      oldFirst();
       if (settings.count) list = list.slice(0, settings.count);
-      shuffle(list);
+      if (!last) shuffle(list);
     } else {
       shuffle(list);
+      oldFirst();
       if (settings.count) list = list.slice(0, settings.count);
     }
     // 문제 하나에는 태그 하나만: 보기마다 묻을 태그 종류를 하나 고른다
     const right = loadRight(), wrong = loadWrong();
-    list = list.map(item => { const f = remaining(item, right, wrong); return { item, field: f[Math.floor(Math.random() * f.length)] }; });
+    list = list.map(item => { 
+      let f = remaining(item, right, wrong);
+      if (last) { const t = f.map(x => last(qkey(item, x.kind))), m = Math.min(...t); f = f.filter((_, n) => t[n] === m); } // 태그도 안 푼 것, 오래된 것부터
+      return { item, field: f[Math.floor(Math.random() * f.length)] }; });
     quiz = { list, i: 0, results: [] };
     renderQuestion();
   }
