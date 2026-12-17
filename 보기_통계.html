@@ -157,14 +157,18 @@ HngContent.start(function () {
     occ.forEach(o => { if (o.asks) { const l = (m[o.asks] = m[o.asks] || []); o.tag.forEach(t => { if (!l.includes(t)) l.push(t); }); } });
     return m;
   }
-  // 태그 값은 많이 나온 순으로
-  function tagValues(kind) {
-    const c = new Map();
-    data.items.forEach(it => it.occurrences.forEach(o => {
-      if (o.asks && (kind === 'all' || o.asks === kind)) o.tag.forEach(t => c.set(t, (c.get(t) || 0) + 1));
+  // 보기들에 붙은 태그를 센다: {종류: {태그: {n: 출제 수, era: {시대: 출제 수}}}}
+  function countTags(list) {
+    const m = {};
+    list.forEach(({ item, occ }) => occ.forEach(o => {
+      if (o.asks) o.tag.forEach(t => {
+        const k = m[o.asks] = m[o.asks] || {}, c = k[t] = k[t] || { n: 0, era: {} };
+        c.n++; c.era[item.era] = (c.era[item.era] || 0) + 1;
+      });
     }));
-    return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(x => x[0]);
+    return m;
   }
+  const allTags = countTags(data.items.map(item => ({ item, occ: item.occurrences })));
   const selectedRounds = new Set(allRounds);
   let sortKey = 'count', sortAsc = false, activeKey = null;
 
@@ -174,10 +178,10 @@ HngContent.start(function () {
   const searchKey = s => s.replace(/\s+/g, '').toLowerCase();
 
   fillSelect('era', eras);
-  fillSelect('tkind', data.tag_kinds || []);
   // 태그 값을 시대순으로 묶는다. 순서는 tag_order.js 에 적어 둔다. 돌려주는 값: [[묶음 이름, [값…]], …]
-  function tagGroups(kind) {
-    const spec = (window.TAG_ORDER || {})[kind] || {}, names = tagValues(kind); // 많이 나온 순
+  function tagGroups(kind, cnt) {
+    const spec = (window.TAG_ORDER || {})[kind] || {};
+    const names = Object.keys(cnt).sort((a, b) => cnt[b].n - cnt[a].n || a.localeCompare(b, 'ko')); // 많이 나온 순
     if (spec.groups) {
       const left = new Set(names);
       const gs = Object.entries(spec.groups).map(([g, l]) => [g, l.split(',').filter(n => left.delete(n))]);
@@ -189,27 +193,34 @@ HngContent.start(function () {
     const sorted = names.map(v => [v, rank(v)]).sort((a, b) => a[1] === b[1] ? 0 : a[1] - b[1]).map(x => x[0]);
     if (spec.flat) return [['', sorted]];
     // 묶음 = 그 태그가 가장 많이 붙은 보기의 시대
-    const cnt = {};
-    data.items.forEach(it => it.occurrences.forEach(o => {
-      if (o.asks === kind) o.tag.forEach(t => { const c = cnt[t] = cnt[t] || {}; c[it.era] = (c[it.era] || 0) + 1; });
-    }));
-    const eraOf = v => eras.reduce((best, e) => (cnt[v][e] || 0) > (cnt[v][best] || 0) ? e : best, eras[0]);
+    const eraOf = v => eras.reduce((best, e) => (cnt[v].era[e] || 0) > (cnt[v].era[best] || 0) ? e : best, eras[0]);
     const by = new Map(eras.map(e => [e, []]));
     sorted.forEach(v => by.get(eraOf(v)).push(v));
     return [...by].filter(([, l]) => l.length);
   }
   const optionsOf = (list, prefix) => list.map(v => `<option value="${esc(prefix + v)}">${esc(v)}</option>`).join('');
-  function refillValues() {
-    $('tval').innerHTML = '<option value="all">전체</option>';
-    const kind = $('tkind').value, all = kind === 'all';
+  // 태그 목록은 다른 조건(검색·종류·정답 여부·시대·최소 출제·회차)에 맞는 보기가 있는 것만 보여 준다.
+  // 이미 고른 태그는 0개가 돼도 남겨 둔다(고른 조건이 몰래 바뀌지 않게).
+  function setOptions(id, html) {
+    const el = $(id), old = el.value;
+    if (el._html === html) return;
+    el._html = html; el.innerHTML = html; el.value = old;
+  }
+  function refillTags(rows) {
+    const cnt = countTags(rows), kind = $('tkind').value, all = kind === 'all', val = $('tval').value;
+    if (val !== 'all') {
+      const cut = val.indexOf('|'), k = all ? val.slice(0, cut) : kind, t = all ? val.slice(cut + 1) : val;
+      (cnt[k] = cnt[k] || {})[t] = cnt[k][t] || allTags[k][t];
+    }
+    const kinds = (data.tag_kinds || []).filter(k => cnt[k] || k === kind);
+    setOptions('tkind', '<option value="all">종류 전체</option>' + optionsOf(kinds, ''));
     // '종류 전체'에서는 종류까지 묶음 이름에 적고, 값에도 종류를 붙여 둔다(같은 이름이 여러 종류에 있다)
-    $('tval').insertAdjacentHTML('beforeend', (all ? data.tag_kinds || [] : [kind]).map(k => tagGroups(k).map(([g, l]) => {
+    setOptions('tval', '<option value="all">전체</option>' + (all ? kinds : [kind]).map(k => tagGroups(k, cnt[k] || {}).map(([g, l]) => {
       const label = all ? (g ? k + ' · ' + g : k) : g, opts = optionsOf(l, all ? k + '|' : '');
       return label ? `<optgroup label="${esc(label)}">${opts}</optgroup>` : opts;
     }).join('')).join(''));
   }
-  refillValues();
-  $('tkind').addEventListener('input', refillValues);
+  $('tkind').addEventListener('input', () => { $('tval').value = 'all'; });
   const untagged = data.items.filter(it => !it.era).length;
   $('summary').textContent =
     `${allRounds.map(r => r + '회').join(', ')} · 서로 다른 보기 ${data.total_choices}개 · 기호만 있는 보기 ${data.skipped_symbol_choices.length}개 제외 · 갱신 ${data.generated_at.replace('T', ' ')}` +
@@ -300,8 +311,6 @@ HngContent.start(function () {
       if (ans === 'answered' && v.answer_count === 0) return false;
       if (ans === 'never' && v.answer_count > 0) return false;
       if (era !== 'all' && v.item.era !== era) return false;
-      if (tkind !== 'all' && !v.tags[tkind]) return false;
-      if (tval !== 'all' && !(v.tags[tagKind] || []).includes(tagName)) return false;
       const flat = Object.values(v.tags).flat();
       if (q) {
         const hay = searchKey([v.item.text, ...v.item.variants, ...flat, ...v.occ.map(o => o.question)].join(' '));
@@ -309,6 +318,8 @@ HngContent.start(function () {
       }
       return true;
     });
+    refillTags(rows);
+    rows = rows.filter(v => (tkind === 'all' || v.tags[tkind]) && (tval === 'all' || (v.tags[tagKind] || []).includes(tagName)));
     rows.sort((x, y) => {
       let d = sortKey === 'text' ? x.text.localeCompare(y.text, 'ko') : x[sortKey] - y[sortKey];
       if (!sortAsc) d = -d;
