@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 심화 문제 보기</title>
-<link rel="stylesheet" href="theme.css?v=1217a">
-<script src="theme.js?v=1217a"></script>
+<link rel="stylesheet" href="theme.css?v=1217b">
+<script src="theme.js?v=1217b"></script>
 <style>
   main { max-width:800px; margin:0 auto; padding:22px 24px 50px; }
   .pick { display:flex; gap:8px; align-items:center; margin-bottom:14px; }
@@ -28,7 +28,7 @@
   .choice.ans .no { color:var(--pen); font-weight:800; }
   .choice.ans .txt { font-weight:700; }
   .choice .txt { flex:1; min-width:0; }
-  .choice .tg { font-family:var(--sans); font-size:13px; color:var(--tag); font-weight:400; }
+  .choice .tg { font-family:var(--sans); font-size:13px; font-weight:400; margin-top:2px; }
   .choice .st { flex:none; font-family:var(--sans); font-size:13px; color:var(--muted); }
   .choice img { max-height:70px; border:1px solid var(--box-line); background:#fff; vertical-align:middle; }
   .empty { padding:40px; text-align:center; color:var(--muted); }
@@ -55,8 +55,8 @@
   <div id="app"></div>
 </main>
 <script src="choices_index.js"></script>
-<script src="gist_sync.js?v=1217a"></script>
-<script src="content_store.js?v=1217a"></script>
+<script src="gist_sync.js?v=1217b"></script>
+<script src="content_store.js?v=1217b"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
@@ -97,7 +97,7 @@ HngContent.start(function () {
       const it = q.keys[n] && items.get(q.keys[n]);
       const body = q.choice_type === 'image' ? `<img src="${esc(HngContent.src(c))}" alt=""> <span class="muted">${esc(it ? it.text : '')}</span>` : esc(c);
       const st = it ? `출제 ${it.count}번 · 정답 비율 ${Math.round(it.answer_rate * 100)}% · <a href="보기_통계.html#${encodeURIComponent(it.key)}" target="_blank">통계</a>` : '';
-      const tg = q.tags && q.tags[n] && q.tags[n].length ? `<div class="tg">${esc(q.asks)}: ${esc(q.tags[n].join(', '))}</div>` : '';
+      const tg = q.tags && q.tags[n] && q.tags[n].length ? `<div class="tg" data-kind="${esc(q.asks)}">${esc(q.asks)}: ${esc(q.tags[n].join(', '))}</div>` : '';
       return `<div class="choice ${q.answer === n + 1 ? 'ans' : ''}"><span class="no">${MARK[n]}</span><span class="txt">${body}${tg}</span><span class="st">${st}</span></div>`;
     }).join('');
     $('app').innerHTML = `
@@ -110,7 +110,7 @@ HngContent.start(function () {
           <button class="primary" id="reveal">정답 보기 (Space)</button>
         </div>
         <div id="ans" hidden>
-          <div class="answer">정답 ${MARK[q.answer - 1]}${q.asks ? `<span class="asks">이 문제가 묻는 것: <b>${esc(q.asks)}</b></span>` : ''}</div>
+          <div class="answer">정답 ${MARK[q.answer - 1]}${q.asks ? `<span class="asks" data-kind="${esc(q.asks)}">이 문제가 묻는 것: <b>${esc(q.asks)}</b></span>` : ''}</div>
           ${choices}
         </div>
       </div>`;

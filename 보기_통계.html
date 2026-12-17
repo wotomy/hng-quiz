@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 심화 보기 통계</title>
-<link rel="stylesheet" href="theme.css?v=1217a">
-<script src="theme.js?v=1217a"></script>
+<link rel="stylesheet" href="theme.css?v=1217b">
+<script src="theme.js?v=1217b"></script>
 <style>
   body { font-size:15px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
   .controls { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 24px; font-family:var(--sans); font-size:14px; border-bottom:1px solid var(--box-line); }
@@ -34,7 +34,6 @@
   .bar i { display:block; height:100%; background:var(--accent); }
   .chip { background:var(--soft); color:var(--muted); margin-right:3px; white-space:normal; }
   .chip.era { background:var(--box2); color:var(--text); }
-  .chip.tag { background:var(--tag-bg); color:var(--tag); }
   .chip.tag b { margin-right:4px; }
   td.miss { color:var(--no); font-weight:700; }
   td.ago { color:var(--muted); font-family:var(--sans); font-size:13px; }
@@ -139,11 +138,11 @@
 </main>
 
 <script src="choices_index.js"></script>
-<script src="range_slider.js?v=1217a"></script>
-<script src="tag_order.js?v=1217a"></script>
-<script src="gist_sync.js?v=1217a"></script>
-<script src="content_store.js?v=1217a"></script>
-<script src="quiz_store.js?v=1217a"></script>
+<script src="range_slider.js?v=1217b"></script>
+<script src="tag_order.js?v=1217b"></script>
+<script src="gist_sync.js?v=1217b"></script>
+<script src="content_store.js?v=1217b"></script>
+<script src="quiz_store.js?v=1217b"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
@@ -357,7 +356,7 @@ HngContent.start(function () {
 
   function chips(tags) {
     return Object.entries(tags).map(([k, vs]) => vs.length
-      ? ` <span class="chip tag"><b>${esc(k)}</b>${vs.map(esc).join(', ')}</span>` : '').join('');
+      ? ` <span class="chip tag" data-kind="${esc(k)}"><b>${esc(k)}</b>${vs.map(esc).join(', ')}</span>` : '').join('');
   }
 
   function showDetail(key) {
@@ -382,7 +381,7 @@ HngContent.start(function () {
         <span class="muted">[${o.points}점]</span></div>
       <div class="q">${esc(o.question)}</div>
       ${it.type === 'text' ? `<div class="orig">${esc(o.original_text)}</div>` : ''}
-      ${o.asks ? `<div class="asks">${esc(o.asks)}: ${esc(o.tag.join(', ') || '(해당 없음)')}</div>` : ''}
+      ${o.asks ? `<div class="asks" data-kind="${esc(o.asks)}">${esc(o.asks)}: ${esc(o.tag.join(', ') || '(해당 없음)')}</div>` : ''}
     </div>`).join('');
     if (!occ.length) html += '<div class="muted">선택한 회차에는 나오지 않았어요.</div>';
     $('detail').innerHTML = '<button class="close-detail">닫기</button>' + html;

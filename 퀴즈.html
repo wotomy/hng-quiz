@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 보기 태그 퀴즈</title>
-<link rel="stylesheet" href="theme.css?v=1217a">
-<script src="theme.js?v=1217a"></script>
+<link rel="stylesheet" href="theme.css?v=1217b">
+<script src="theme.js?v=1217b"></script>
 <style>
   main { max-width:1060px; margin:0 auto; padding:26px 24px 50px; }
   .card { max-width:720px; margin:0 auto 34px; }
@@ -105,11 +105,11 @@
 <main id="app"></main>
 
 <script src="choices_index.js"></script>
-<script src="answer_aliases.js?v=1217a"></script>
-<script src="range_slider.js?v=1217a"></script>
-<script src="gist_sync.js?v=1217a"></script>
-<script src="content_store.js?v=1217a"></script>
-<script src="quiz_store.js?v=1217a"></script>
+<script src="answer_aliases.js?v=1217b"></script>
+<script src="range_slider.js?v=1217b"></script>
+<script src="gist_sync.js?v=1217b"></script>
+<script src="content_store.js?v=1217b"></script>
+<script src="quiz_store.js?v=1217b"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
@@ -196,7 +196,7 @@ HngContent.start(function () {
   }
   function checks(name, values, set, fmt = v => v) {
     return `<span class="checks" data-group="${name}">${values.map(v =>
-      `<label><input type="checkbox" value="${esc(v)}" ${set.has(v) ? 'checked' : ''}> ${esc(fmt(v))}</label>`).join('')}
+      `<label><input type="checkbox" value="${esc(v)}" ${set.has(v) ? 'checked' : ''}> ${name === 'kinds' ? `<span class="klabel" data-kind="${esc(v)}">${esc(fmt(v))}</span>` : esc(fmt(v))}</label>`).join('')}
       <span class="mini" data-all="${name}">모두</span><span class="mini" data-none="${name}">해제</span></span>`;
   }
 
@@ -463,7 +463,7 @@ HngContent.start(function () {
         ${o === cur.field.occ ? '<span class="badge this">이 문제</span> ' : ''}<a class="qlink" href="문제.html#${o.round}-${o.number}" target="_blank" title="문제 보기"><b>${o.round}회 ${o.number}번</b></a> <span class="badge ${o.is_answer ? 'ok' : 'no'}">${o.is_answer ? '정답' : '오답'}</span>
         <div class="q">${esc(o.question)}</div>
         ${it.type === 'image' ? '' : `<div class="orig">${'①②③④⑤'[o.choice - 1] || ''} ${esc(o.original_text)}</div>`}
-        ${o.asks ? `<div class="asks">${esc(o.asks)}: ${esc(o.tag.join(', ') || '(해당 없음)')}</div>` : ''}
+        ${o.asks ? `<div class="asks" data-kind="${esc(o.asks)}">${esc(o.asks)}: ${esc(o.tag.join(', ') || '(해당 없음)')}</div>` : ''}
       </div>`).join('')}</div>`;
       const btn = document.getElementById('submit');
       btn.textContent = quiz.i + 1 < quiz.list.length ? '다음 (Enter)' : '결과 보기';
@@ -489,11 +489,11 @@ HngContent.start(function () {
     </div>
     ${(() => { const fixed = r.filter(x => x.allOk && x.misses); return fixed.length ? `<div class="card"><h2>틀렸다가 맞힌 문제 ${fixed.length}개</h2>${fixed.map(x => `<div class="wrong">
       <div>${x.item.type === 'image' ? esc(x.item.text) + ' (그림)' : esc(x.field.occ ? x.field.occ.original_text : x.item.text)}${x.field.occ ? ` <span class="muted">(${x.field.occ.round}회 ${x.field.occ.number}번)</span>` : ''}</div>
-      <div class="ans">${esc(x.field.kind)}: ${esc(x.field.answers.join(', '))} · ${x.misses}번 틀린 뒤 맞힘</div>
+      <div class="ans"><span class="klabel" data-kind="${esc(x.field.kind)}">${esc(x.field.kind)}: ${esc(x.field.answers.join(', '))}</span> · ${x.misses}번 틀린 뒤 맞힘</div>
     </div>`).join('')}</div>` : ''; })()}
     ${wrong.length ? `<div class="card"><h2>틀린 문제 ${wrong.length}개</h2>${wrong.map(x => `<div class="wrong">
       <div>${x.item.type === 'image' ? esc(x.item.text) + ' (그림)' : esc(x.field.occ ? x.field.occ.original_text : x.item.text)}${x.field.occ ? ` <span class="muted">(${x.field.occ.round}회 ${x.field.occ.number}번)</span>` : ''}</div>
-      ${x.res.map(y => `<div class="ans">${esc(y.kind)}: ${y.ok ? '✓' : '✗'} ${y.ok ? '' : `<span class="muted">(쓴 답: ${esc(y.input || '없음')})</span>`} 정답 ${esc(y.answers.join(', '))} · 지금까지 ${x.misses}번 틀림</div>`).join('')}
+      ${x.res.map(y => `<div class="ans"><span class="klabel" data-kind="${esc(y.kind)}">${esc(y.kind)}</span> ${y.ok ? '✓' : '✗'} ${y.ok ? '' : `<span class="muted">(쓴 답: ${esc(y.input || '없음')})</span>`} 정답 ${esc(y.answers.join(', '))} · 지금까지 ${x.misses}번 틀림</div>`).join('')}
     </div>`).join('')}</div>` : ''}`;
     document.getElementById('home').addEventListener('click', renderStart);
     const rt = document.getElementById('retry');

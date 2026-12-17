@@ -68,6 +68,24 @@ input[type=checkbox] { width:17px; height:17px; margin:0; accent-color:var(--pri
 .badge.no { background:var(--no-bg); color:var(--no); }
 .badge.neg { background:var(--neg-bg); color:var(--neg); }
 .badge.this { background:var(--primary); color:var(--on-primary); }
+/* 태그 종류마다 색을 다르게: data-kind 에 종류를 적으면 된다. --kh 는 색상(0~360). 여기 없는 종류(신분 등)는 회색 */
+[data-kind="인물"] { --kh:18; --ks:1; }
+[data-kind="왕"] { --kh:44; --ks:1; }
+[data-kind="문화유산"] { --kh:68; --ks:1; }
+[data-kind="지역"] { --kh:100; --ks:1; }
+[data-kind="단체"] { --kh:140; --ks:1; }
+[data-kind="정부"] { --kh:168; --ks:1; }
+[data-kind="상대국"] { --kh:192; --ks:1; }
+[data-kind="나라"] { --kh:214; --ks:1; }
+[data-kind="시대"] { --kh:236; --ks:1; }
+[data-kind="시기"] { --kh:260; --ks:1; }
+[data-kind="제도·기구"] { --kh:285; --ks:1; }
+[data-kind="사상·종교"] { --kh:310; --ks:1; }
+[data-kind="사건"] { --kh:338; --ks:1; }
+:is(.chip, .asks, .tg, .klabel)[data-kind] { background:hsl(var(--kh,30) calc(var(--ks,.12) * 60%) 89%); color:hsl(var(--kh,30) calc(var(--ks,.12) * 70%) 25%); }
+:root[data-theme=dark] :is(.chip, .asks, .tg, .klabel)[data-kind] { background:hsl(var(--kh,30) calc(var(--ks,.12) * 38%) 21%); color:hsl(var(--kh,30) calc(var(--ks,.12) * 65%) 82%); }
+.asks[data-kind], .tg[data-kind], .klabel { width:fit-content; padding:0 7px; border-radius:2px; }
+.klabel { font-family:var(--sans); font-size:13px; }
 .qlink { color:var(--text); font-weight:700; text-decoration:underline; text-decoration-color:var(--box-line); text-underline-offset:4px; }
 .qlink:hover { color:var(--red); }
 .asks { color:var(--tag); font-family:var(--sans); font-size:13px; }
