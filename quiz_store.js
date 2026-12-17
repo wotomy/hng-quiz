@@ -70,6 +70,7 @@
       KEYS.forEach(k => localStorage.setItem(k, JSON.stringify(d.records[k] || {})));
       localStorage.setItem(CHANGED, String(d.savedAt || 0));
       if (d.synced) localStorage.setItem(FROM_SYNCED, '1');
+      if (window.GistSync) GistSync.migrate(); // 파일에 예전 태그 이름으로 적힌 기록을 새 이름으로
       return 'loaded';
     }
     await writeFile();

@@ -81,7 +81,8 @@ input[type=checkbox] { width:17px; height:17px; margin:0; accent-color:var(--pri
 [data-kind="나라"] { --kh:214; --ks:1; }
 [data-kind="시대"] { --kh:236; --ks:1; }
 [data-kind="시기"] { --kh:260; --ks:1; }
-[data-kind="제도·기구"] { --kh:285; --ks:1; }
+[data-kind="기구"] { --kh:285; --ks:1; }
+[data-kind="제도"] { --kh:215; --ks:.35; }
 [data-kind="사상·종교"] { --kh:310; --ks:1; }
 [data-kind="사건"] { --kh:338; --ks:1; }
 :is(.chip, .asks, .tg, .klabel)[data-kind] { background:hsl(var(--kh,30) calc(var(--ks,.12) * 60%) 89%); color:hsl(var(--kh,30) calc(var(--ks,.12) * 70%) 25%); }

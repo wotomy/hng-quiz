@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 심화 보기 통계</title>
-<link rel="stylesheet" href="theme.css?v=1217i">
-<script src="theme.js?v=1217i"></script>
+<link rel="stylesheet" href="theme.css?v=1217j">
+<script src="theme.js?v=1217j"></script>
 <style>
   body { font-size:15px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
   .controls { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 24px; font-family:var(--sans); font-size:14px; border-bottom:1px solid var(--box-line); }
@@ -138,11 +138,11 @@
 </main>
 
 <script src="choices_index.js"></script>
-<script src="range_slider.js?v=1217i"></script>
-<script src="tag_order.js?v=1217i"></script>
-<script src="gist_sync.js?v=1217i"></script>
-<script src="content_store.js?v=1217i"></script>
-<script src="quiz_store.js?v=1217i"></script>
+<script src="range_slider.js?v=1217j"></script>
+<script src="tag_order.js?v=1217j"></script>
+<script src="gist_sync.js?v=1217j"></script>
+<script src="content_store.js?v=1217j"></script>
+<script src="quiz_store.js?v=1217j"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
@@ -249,6 +249,7 @@ HngContent.start(function () {
     ['hng-quiz-seen', 'hng-quiz-right', 'hng-quiz-wrong2', 'hng-quiz-misses'].forEach(n =>
       Object.keys(get(n)).forEach(k => seen.add(k.slice(0, k.lastIndexOf('|')))));
   }
+  GistSync.migrate(); // 태그 종류가 바뀐 문제의 기록을 새 이름으로
   loadMisses();
   function missOf(key) {
     const byKind = {}; let total = 0;

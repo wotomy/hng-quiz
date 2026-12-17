@@ -3,6 +3,7 @@
 // - 화면에 쓰는 기록(localStorage 의 hng-quiz-*)은 모든 기기 파일을 합친 결과다.
 //     틀린 횟수·푼 횟수: 기기별 횟수를 더한다 / 마지막 풂: 가장 최근 / 맞힘·틀림 상태: 가장 나중에 푼 쪽
 // - 연동 전부터 있던 기록은 base 에 넣고 기기끼리 '큰 값'으로 합친다(같은 기록을 두 번 가져와도 두 배가 되지 않음).
+// - 태그 종류를 바꾼 문제는 CHOICES_INDEX.renamed(예전 이름 → 새 이름)로 기록을 잇는다. 기기 파일은 고치지 않고 합칠 때만 새 이름으로 읽어서, 몇 번을 해도 두 배가 되지 않는다.
 // - 토큰은 이 브라우저의 localStorage 에만 두고 api.github.com 으로만 보낸다. Gist 에는 쓰지 않는다.
 (function () {
   const API = 'https://api.github.com';
@@ -25,7 +26,36 @@
   const laterInto = (o, p) => { Object.entries(p || {}).forEach(([k, v]) => { o[k] = later(o[k], v); }); return o; };
   const positive = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v[0] > 0).map(([k, v]) => [k, v[0]]));
 
+  const renamed = () => (window.CHOICES_INDEX && window.CHOICES_INDEX.renamed) || {};
+  // 예전 이름으로 적힌 것을 새 이름에 join 으로 모은 새 객체
+  function canon(o, join) {
+    const R = renamed(), out = {};
+    Object.entries(o || {}).forEach(([k, v]) => { const n = R[k] || k; out[n] = n in out ? join(out[n], v) : v; });
+    return out;
+  }
+  const plus = (a, b) => a + b;
+  const canonDoc = d => ({ ...d, base: { m: canon(d.base.m, plus), s: canon(d.base.s, plus) }, m: canon(d.m, plus), s: canon(d.s, plus),
+    l: canon(d.l, Math.max), w: canon(d.w, later), r: canon(d.r, later) });
+  // 화면 기록의 예전 이름을 새 이름으로 바꾼다. 맞힘·틀림은 나중에 푼 쪽을 남긴다
+  function canonView(v) {
+    const R = renamed(), old = Object.keys(R).filter(k => ['w', 'r', 'm', 's', 'l'].some(f => v[f] && k in v[f]));
+    if (!old.length) return null;
+    const out = { m: canon(v.m, plus), s: canon(v.s, plus), l: canon(v.l, Math.max), w: { ...v.w }, r: { ...v.r } };
+    old.forEach(k => {
+      const n = R[k], newer = (v.l[k] || 0) > (v.l[n] || 0) || !(n in v.w || n in v.r);
+      ['w', 'r'].forEach(f => { if (newer) { delete out[f][n]; if (k in out[f]) out[f][n] = out[f][k]; } delete out[f][k]; });
+    });
+    return out;
+  }
+  function migrate() {
+    if (own()) record(); // 아직 안 적은 것부터 예전 이름 그대로 적는다
+    const v = canonView(getView());
+    if (v) Object.entries(VIEW).forEach(([a, k]) => write(k, v[a]));
+    if (v && own()) write(SHADOW, v); // 이름만 바뀐 것이 새로 푼 것으로 세지지 않게
+  }
+
   function merge(docs) {
+    docs = docs.map(canonDoc);
     const epoch = Math.max(0, ...docs.map(d => d.epoch || 0)); // '오답 기록 지우기'를 한 마지막 시각. 그 전 횟수는 버린다
     const live = docs.filter(d => (d.epoch || 0) === epoch);
     const m = {}, s = {}, l = {}, w = {}, r = {};
@@ -222,6 +252,7 @@
       localStorage.removeItem(TOKEN); localStorage.removeItem(GIST);
       setState('off');
     },
+    migrate, // 시험 내용을 읽은 뒤 페이지가 부른다
     changed() { if (record()) schedule(); },
     importRecords(records) {
       ensureOwn(); record();
