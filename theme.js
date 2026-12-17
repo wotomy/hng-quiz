@@ -8,6 +8,11 @@
     root.dataset.theme = dark ? 'dark' : 'light';
     document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.textContent = dark ? '☀ 밝게' : '☾ 어둡게'; b.title = dark ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기'; });
   }
+  // 시험지 느낌의 명조 글꼴. 못 불러오면(인터넷 없음) 기기에 있는 명조를 쓴다
+  const font = document.createElement('link');
+  font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap';
+  font.referrerPolicy = 'no-referrer';
+  document.head.appendChild(font);
   apply();
   sys.addEventListener('change', apply);
   window.addEventListener('storage', e => { if (e.key === KEY) apply(); });

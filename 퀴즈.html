@@ -7,70 +7,97 @@
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
 <style>
-  main { max-width:780px; margin:28px auto; padding:0 20px 40px; }
-  .card h2 { font-size:18px; font-weight:800; margin:0 0 12px; }
-  .sec { font-size:16px; font-weight:800; margin:24px 0 8px; padding-top:18px; border-top:2px solid var(--ink); }
-  .sec:first-child { margin-top:0; padding-top:0; border-top:none; }
-  .row { margin:8px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:36px; }
-  .row > .label { flex:none; width:80px; font-weight:600; color:var(--muted); }
+  main { max-width:1060px; margin:0 auto; padding:26px 24px 50px; }
+  .card { max-width:720px; margin:0 auto 34px; }
+  .card.sheet { max-width:none; }
+  .card h2 { font-size:19px; font-weight:800; margin:0 0 10px; }
+  /* 설정: 문제지처럼 두 단, 가운데 가는 줄 */
+  .cols { display:grid; grid-template-columns:1fr 1fr; }
+  .cols > div { min-width:0; padding-right:28px; }
+  .cols > div + div { padding:0 0 0 28px; border-left:1px solid var(--box-line); }
+  .item { margin-bottom:30px; }
+  .sec { display:flex; gap:8px; align-items:baseline; font-size:17px; font-weight:700; margin:0 0 8px; }
+  .sec .num { font-size:21px; }
+  .item > .row { margin-left:20px; }
+  .row { margin-top:6px; margin-bottom:6px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:34px; font-size:15px; }
+  .row > .label { flex:none; width:74px; color:var(--muted); }
   .row > label { display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
-  .fold { flex-basis:100%; margin:4px 0 6px; padding-left:90px; }
-  .fold .checks { max-width:100%; }
-  .sum { font-weight:600; }
-  .checks { display:inline-flex; flex-wrap:wrap; gap:8px 14px; max-width:calc(100% - 96px); }
+  .row select { max-width:100%; }
+  #roundRange { --rs-w:190px; gap:8px; } #roundRange .rs-track { margin-left:10px; }
+  .fold { flex-basis:100%; margin:2px 0 6px; padding:10px 12px; background:var(--box2); border:1px solid var(--box-line); }
+  .sum { font-weight:700; }
+  .checks { display:flex; flex-wrap:wrap; gap:8px 14px; }
   .checks label { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
-  .mini { font-size:13px; font-weight:600; color:var(--accent); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
-  .meter { height:12px; border:2px solid var(--ink); background:var(--card); margin-bottom:10px; }
-  .meter i { display:block; height:100%; background:var(--primary); }
-  .progress { color:var(--muted); font-size:13px; margin-bottom:14px; display:flex; justify-content:space-between; gap:2px 12px; flex-wrap:wrap; }
-  .progress b { color:var(--text); font-size:15px; }
-  .progress .mine { margin-left:10px; }
-  .stem { font-size:22px; line-height:1.5; font-weight:700; margin:4px 0 20px; }
-  .stem img { display:block; max-width:100%; max-height:300px; margin:0 auto; border:2px solid var(--ink); background:#fff; }
+  .mini { font-family:var(--sans); font-size:13px; color:var(--accent); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .start-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px 20px; border-top:1px solid var(--box-line); padding-top:22px; }
+  #start { font-size:17px; padding:12px 44px; }
+  /* 문항 */
+  .meter { height:3px; background:var(--line); margin-bottom:10px; }
+  .meter i { display:block; height:100%; background:var(--red); }
+  .progress { color:var(--muted); font-family:var(--sans); font-size:13px; margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; gap:4px 14px; }
+  .progress .mine { flex:1; }
+  .ask { display:flex; align-items:baseline; gap:9px; font-size:18px; margin-bottom:14px; }
+  .ask .qno { position:relative; font-size:24px; line-height:1; }
+  .ask .txt { flex:1; }
+  .ask u { font-weight:800; text-underline-offset:4px; }
+  .ask .pt { flex:none; font-size:15px; color:var(--muted); }
+  /* 빨간 펜 채점: 맞으면 동그라미, 틀리면 빗금 */
+  .ask .qno.ok::after, .ask .qno.no::after { content:""; position:absolute; pointer-events:none; }
+  .ask .qno.ok::after { left:50%; top:50%; width:42px; height:40px; margin:-21px 0 0 -23px; border:3px solid var(--pen); border-radius:52% 48% 55% 45%; transform:rotate(-12deg); }
+  .ask .qno.no::after { left:50%; top:50%; width:58px; height:3px; margin:-2px 0 0 -31px; background:var(--pen); border-radius:3px; transform:rotate(-56deg); }
+  .stem { font-size:20px; line-height:1.7; margin:0 0 18px 24px; padding:20px 22px; }
+  .stem img { display:block; max-width:100%; max-height:300px; margin:0 auto; background:#fff; }
+  #qform { margin-left:24px; }
   .field { display:flex; align-items:flex-start; gap:12px; margin:10px 0; }
-  .field .name { flex:none; min-width:80px; min-height:44px; display:flex; align-items:center; justify-content:center; padding:0 10px; font-weight:800; background:var(--tag-bg); color:var(--tag); border:2px solid var(--ink); }
+  .field .name { flex:none; height:42px; display:flex; align-items:center; font-weight:700; font-size:17px; }
   .field .body { flex:1; min-width:0; }
-  .field input[type=text] { width:100%; height:44px; font-size:17px; font-weight:600; }
-  .eras { display:flex; flex-wrap:wrap; gap:8px; }
-  .eras button { padding:6px 10px; font-size:13px; box-shadow:2px 2px 0 var(--shadow); }
-  .eras button.sel { background:var(--primary); color:var(--on-primary); }
-  .verdict:not(:empty) { margin-top:12px; padding:10px 12px; border:2px solid var(--ink); font-size:16px; font-weight:700; }
-  .verdict.ok { background:var(--ok-bg); color:var(--ok); }
-  .verdict.no { background:var(--no-bg); color:var(--no); }
-  .actions { display:flex; flex-wrap:wrap; gap:12px; justify-content:flex-end; align-items:center; margin-top:20px; }
-  .actions button { min-height:42px; }
-  #start { font-size:17px; padding:10px 32px; }
-  .occ { border-top:2px solid var(--line); padding:12px 0; font-size:14px; }
-  .occ.cur { background:var(--soft); border:2px solid var(--ink); padding:12px; margin-bottom:8px; }
-  .occ .q { color:var(--muted); margin-top:4px; }
-  .score { font-size:44px; line-height:1.2; font-weight:800; }
-  .wrong { border-top:2px solid var(--line); padding:10px 0; }
-  .wrong .ans { font-size:14px; color:var(--tag); font-weight:600; }
-  .sync-help { flex-basis:100%; padding-left:90px; font-size:13px; color:var(--muted); line-height:1.6; }
+  .field input[type=text] { width:100%; height:42px; font-family:var(--serif); font-size:18px; border-color:var(--ink); }
+  .eras { display:flex; flex-wrap:wrap; gap:6px; }
+  .eras button { padding:8px 12px; border-radius:20px; }
+  .eras button.sel { background:var(--text); border-color:var(--text); color:var(--card); }
+  .verdict:not(:empty) { margin-top:10px; font-size:17px; font-weight:700; }
+  .verdict.ok { color:var(--ok); }
+  .verdict.no { color:var(--no); }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; align-items:center; margin-top:18px; }
+  .actions button { min-height:40px; }
+  #after:not(:empty) { margin:26px 0 0 24px; }
+  .occ { border-top:1px solid var(--line); padding:12px 2px; font-size:15px; }
+  .occ.cur { background:var(--box2); border:1px solid var(--box-line); padding:12px 14px; margin-bottom:10px; }
+  .occ.cur + .occ { border-top:none; }
+  .occ .q { margin-top:4px; color:var(--muted); }
+  .occ .orig { margin:3px 0 2px; }
+  .score { display:inline-block; font-family:var(--num); font-size:58px; line-height:1.1; font-weight:700; font-style:italic; color:var(--pen); padding:0 10px 4px; border-bottom:6px double var(--pen); transform:rotate(-4deg); margin:8px 0 14px 10px; }
+  .wrong { border-top:1px solid var(--line); padding:10px 2px; }
+  .wrong .ans { font-family:var(--sans); font-size:13px; color:var(--tag); margin-top:2px; }
+  .sync-help { flex-basis:100%; font-family:var(--sans); font-size:13px; color:var(--muted); line-height:1.6; }
   .row input.token { width:220px; }
-  .danger { padding:0 24px; box-shadow:none; border-width:2px; }
-  .danger summary { padding:14px 0; cursor:pointer; color:var(--muted); font-size:14px; font-weight:600; }
-  .danger-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-top:2px solid var(--line); font-size:14px; }
-  button.danger-btn { flex:none; color:var(--no); }
+  .danger { max-width:none; border-top:1px solid var(--line); font-family:var(--sans); }
+  .danger summary { padding:14px 0; cursor:pointer; color:var(--muted); font-size:13px; }
+  .danger-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 0; border-top:1px solid var(--line); font-size:14px; }
+  button.danger-btn { flex:none; color:var(--no); border-color:var(--no); }
+  @media (max-width:800px) {
+    .cols { grid-template-columns:1fr; }
+    .cols > div, .cols > div + div { padding:0; border:none; }
+  }
   @media (max-width:640px) {
-    main { margin:16px auto; padding:0 12px 30px; }
-    .danger { padding:0 14px; }
-    .row > .label { width:100%; font-size:13px; min-height:0; }
-    #roundRange { --rs-w:min(170px, 42vw); gap:8px; } .fold, .sync-help { padding-left:0; }
-    .checks { max-width:100%; }
+    main { padding:18px 14px 36px; }
+    .item > .row { margin-left:0; }
+    .row > .label { width:100%; font-size:14px; min-height:0; }
+    #roundRange { --rs-w:min(170px, 42vw); gap:8px; }
     .mini { padding:6px 2px; }
-    .stem { font-size:19px; }
-    .field { flex-direction:column; gap:0; }
-    .field .name { min-height:32px; border-bottom:none; }
-    .field .body { width:100%; }
+    .start-row { flex-direction:column; align-items:stretch; text-align:center; }
+    .progress { flex-wrap:wrap; }
+    .ask { font-size:17px; }
+    .stem { font-size:18px; margin-left:0; padding:16px; }
+    #qform, #after:not(:empty) { margin-left:0; }
     .actions button { flex:1; }
-    .actions .muted { flex-basis:100%; }
   }
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>한능검 심화</h1>
+  <span class="stamp">심화</span>
+  <h1>한능검 기출 퀴즈</h1>
   <nav class="nav"><a href="퀴즈.html" aria-current=page>퀴즈</a><a href="보기_통계.html">보기 통계</a><a href="문제.html">문제 보기</a></nav>
   <div class="tools"><span id="dbUpdate"></span><span id="syncMark"></span></div>
   <button type="button" class="theme-btn" data-theme-toggle>☾ 어둡게</button>
@@ -227,28 +254,21 @@ HngContent.start(function () {
     const wrongN = Object.keys(loadWrong()).length;
     const rv = Object.values(loadRight());
     const rightN = rv.filter(v => v >= DONE).length, onceN = rv.filter(v => v < DONE).length;
-    app.innerHTML = `<div class="card">
-      <h3 class="sec">어떤 보기에서 낼까</h3>
+    app.innerHTML = `<div class="card sheet">
+      <div class="cols"><div>
+        <section class="item"><h3 class="sec"><span class="num">1.</span>어떤 보기에서 낼까?</h3>
       ${group('시대', 'eras', eras, settings.eras)}
       <div class="row"><span class="label">회차</span><span id="roundRange"></span></div>
       <div class="row"><span class="label">보기 종류</span>
         <label><input type="checkbox" id="images" ${settings.images ? 'checked' : ''}> 그림 보기 포함</label></div>
       <div class="row"><span class="label">출제 이력</span>
         <label><input type="checkbox" id="answeredOnly" ${settings.answeredOnly ? 'checked' : ''}> 정답 보기로 나온 적 있는 보기만</label></div>
-
-      <h3 class="sec">무엇을 맞힐까</h3>
+        </section>
+        <section class="item"><h3 class="sec"><span class="num">2.</span>무엇을 맞힐까?</h3>
       ${group('맞힐 태그', 'kinds', kinds, settings.kinds)}
-
-      <h3 class="sec">내 기록</h3>
-      <div class="row"><span class="label">기기 연동</span>${syncRow()}</div>
-      <div class="row"><span class="label">기록 파일</span>${fileRow()}</div>
-      <div class="row"><span class="label">틀린 문제</span>
-        <label><input type="checkbox" id="wrongOnly" ${settings.wrongOnly ? 'checked' : ''}> 틀렸던 문제만 (${wrongN}개)</label></div>
-      <div class="row"><span class="label">맞힌 문제</span>
-        <label><input type="checkbox" id="skipDone" ${settings.skipDone ? 'checked' : ''}> 두 번 맞힌 문제 빼기 (${rightN}개)</label>
-        <span class="muted">· 한 번 맞힌 문제 ${onceN}개</span></div>
-
-      <h3 class="sec">어떻게 낼까</h3>
+        </section>
+      </div><div>
+        <section class="item"><h3 class="sec"><span class="num">3.</span>어떻게 낼까?</h3>
       <div class="row"><span class="label">문제 수</span>
         <select id="count">${[10, 20, 30, 50, 100, 0].map(n => `<option value="${n}" ${settings.count === n ? 'selected' : ''}>${n || '전체'}</option>`).join('')}</select></div>
       <div class="row"><span class="label">순서</span>
@@ -256,7 +276,18 @@ HngContent.start(function () {
           <option value="freq" ${settings.order === 'freq' ? 'selected' : ''}>자주 나온 보기 위주 (1번만 나온 보기 제외)</option>
           <option value="random" ${settings.order === 'random' ? 'selected' : ''}>무작위</option>
         </select></div>
-      <div class="actions"><span class="muted" id="poolInfo" style="margin-right:auto"></span>
+        </section>
+        <section class="item"><h3 class="sec"><span class="num">4.</span>내 기록</h3>
+      <div class="row"><span class="label">기기 연동</span>${syncRow()}</div>
+      <div class="row"><span class="label">기록 파일</span>${fileRow()}</div>
+      <div class="row"><span class="label">틀린 문제</span>
+        <label><input type="checkbox" id="wrongOnly" ${settings.wrongOnly ? 'checked' : ''}> 틀렸던 문제만 (${wrongN}개)</label></div>
+      <div class="row"><span class="label">맞힌 문제</span>
+        <label><input type="checkbox" id="skipDone" ${settings.skipDone ? 'checked' : ''}> 두 번 맞힌 문제 빼기 (${rightN}개)</label>
+        <span class="muted">· 한 번 맞힌 문제 ${onceN}개</span></div>
+        </section>
+      </div></div>
+      <div class="start-row"><span class="muted" id="poolInfo"></span>
         <button class="primary" id="start">퀴즈 시작</button></div>
     </div>
     ${dangerZone(wrongN || Object.keys(loadMisses()).length, rightN + onceN)}`;
@@ -365,6 +396,7 @@ HngContent.start(function () {
     return ` <span class="mine">마지막 풂 ${last ? ago(last) : '-'} · 내 오답 ${miss}</span>`;
   }
 
+  const josa = w => (w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '을' : '를';
   function renderQuestion() {
     const cur = quiz.list[quiz.i];
     const it = cur.item;
@@ -374,10 +406,11 @@ HngContent.start(function () {
       : esc(cur.field.occ ? cur.field.occ.original_text : it.text);
     app.innerHTML = `<div class="card">
       <div class="meter"><i style="width:${(quiz.i + 1) / quiz.list.length * 100}%"></i></div>
-      <div class="progress"><span><b>${quiz.i + 1} / ${quiz.list.length}</b>${mine(it)}</span><span>출제 ${it.count}번 · ${[...new Set(it.occurrences.map(o => o.round))].sort((x, y) => x - y).join(', ')}회</span></div>
-      <div class="stem">${stem}</div>
+      <div class="progress">${mine(it)}<span>${[...new Set(it.occurrences.map(o => o.round))].sort((x, y) => x - y).join(', ')}회</span><span class="page-no" title="${quiz.list.length}문제 중 ${quiz.i + 1}번째"><span>${quiz.i + 1}</span><span>${quiz.list.length}</span></span></div>
+      <div class="ask"><span class="num qno">${quiz.i + 1}.</span><span class="txt">다음 ${it.type === 'image' ? '그림' : '보기'}에 해당하는 <u>${esc(cur.field.kind)}</u>${josa(cur.field.kind)} ${cur.field.kind === ERA_FIELD ? '고르시오' : '쓰시오'}.</span><span class="pt">[출제 ${it.count}번]</span></div>
+      <div class="stem passage">${stem}</div>
       <form id="qform" autocomplete="off">
-        ${fields.map((f, n) => `<div class="field" data-n="${n}"><div class="name">${esc(f.kind)}</div><div class="body">
+        ${fields.map((f, n) => `<div class="field" data-n="${n}"><div class="name">답</div><div class="body">
           ${f.kind === ERA_FIELD
             ? `<div class="eras">${eras.map(e => `<button type="button" data-era="${esc(e)}">${esc(e)}</button>`).join('')}</div>`
             : `<input type="text" name="f${n}" placeholder="${esc(f.kind)} 이름">`}
@@ -415,6 +448,7 @@ HngContent.start(function () {
         return { kind: f.kind, input, ok, answers: f.answers };
       });
       const allOk = res.every(r => r.ok);
+      app.querySelector('.qno').classList.add(allOk ? 'ok' : 'no'); // 빨간 펜 채점
       const k = qkey(it, cur.field.kind), w = loadWrong(), rt = loadRight(), ms = loadMisses();
       if (allOk) { delete w[k]; rt[k] = (rt[k] || 0) + 1; } else { w[k] = (w[k] || 0) + 1; delete rt[k]; ms[k] = (ms[k] || 0) + 1; }
       saveWrong(w); saveRight(rt); saveMisses(ms);
@@ -425,7 +459,7 @@ HngContent.start(function () {
       const mv = app.querySelector('.verdict');
       if (misses) mv.textContent += allOk ? ` · ${misses}번 틀린 뒤 맞혔어요` : ` · 지금까지 ${misses}번 틀렸어요`;
       const occ = [...it.occurrences].sort((a, b) => (b === cur.field.occ) - (a === cur.field.occ) || b.round - a.round || a.number - b.number);
-      document.getElementById('after').innerHTML = `<div style="margin-top:14px">${occ.map(o => `<div class="occ ${o === cur.field.occ ? 'cur' : ''}">
+      document.getElementById('after').innerHTML = `<div>${occ.map(o => `<div class="occ ${o === cur.field.occ ? 'cur' : ''}">
         ${o === cur.field.occ ? '<span class="badge this">이 문제</span> ' : ''}<a class="qlink" href="문제.html#${o.round}-${o.number}" target="_blank" title="문제 보기"><b>${o.round}회 ${o.number}번</b></a> <span class="badge ${o.is_answer ? 'ok' : 'no'}">${o.is_answer ? '정답' : '오답'}</span>
         <div class="q">${esc(o.question)}</div>
         ${it.type === 'image' ? '' : `<div class="orig">${'①②③④⑤'[o.choice - 1] || ''} ${esc(o.original_text)}</div>`}

@@ -7,56 +7,57 @@
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
 <style>
-  body { font-size:14px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
-  .controls { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:12px 24px; border-bottom:3px solid var(--ink); }
-  .controls input[type=search] { width:280px; }
-  .controls input[type=number] { width:64px; }
-  .controls label { font-weight:700; }
+  body { font-size:15px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 24px; font-family:var(--sans); font-size:14px; border-bottom:1px solid var(--box-line); }
+  .controls input[type=search] { width:270px; }
+  .controls input[type=number] { width:60px; }
   .controls select, .controls input { margin-left:4px; max-width:230px; }
   .controls input[type=search] { margin-left:0; max-width:none; }
-  .controls .rs { font-weight:400; }
   .more-btn { display:none; }
-  .count { margin-left:auto; font-size:14px; }
-  .count b { font-size:18px; }
+  .count { margin-left:auto; }
+  .count b { font-family:var(--num); font-size:19px; }
   main { display:grid; grid-template-columns:minmax(0,1fr) 440px; flex:1; min-height:0; }
-  .list { overflow:auto; }
+  .list { overflow:auto; padding-left:24px; }
   table { width:100%; border-collapse:separate; border-spacing:0; }
-  th { position:sticky; top:0; z-index:1; background:var(--soft); text-align:left; font-weight:800; padding:9px 10px; border-bottom:2px solid var(--ink); cursor:pointer; white-space:nowrap; user-select:none; }
-  th:hover { background:var(--hover); }
-  th.sorted { background:var(--primary); color:var(--on-primary); }
+  th { position:sticky; top:0; z-index:1; background:var(--th); font-family:var(--sans); font-size:13px; text-align:left; font-weight:700; padding:8px 10px; border-bottom:1px solid var(--box-line); cursor:pointer; white-space:nowrap; user-select:none; }
+  th:hover { text-decoration:underline; text-underline-offset:3px; }
+  th.sorted { color:var(--red); }
   th.sorted::after { content:" ▼"; font-size:10px; }
   th.sorted.asc::after { content:" ▲"; }
-  td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
-  tbody tr { cursor:pointer; background:var(--card); }
+  td { padding:10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tbody tr { cursor:pointer; }
   tbody tr:hover { background:var(--hover); }
   tbody tr.active { background:var(--active); }
-  td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .thumb { height:44px; width:60px; object-fit:contain; vertical-align:middle; margin-right:8px; background:#fff; border:2px solid var(--ink); }
-  .bar { display:inline-block; width:60px; height:12px; background:var(--card); border:2px solid var(--ink); vertical-align:middle; margin-left:8px; }
-  .bar i { display:block; height:100%; background:var(--ok); }
-  .chip { background:var(--soft); color:var(--muted); border-color:transparent; margin-right:3px; font-weight:400; white-space:normal; }
-  .chip.era { background:var(--era-bg); color:var(--accent); font-weight:700; }
+  td.num { text-align:right; font-weight:400; font-size:16px; white-space:nowrap; }
+  .thumb { height:44px; width:60px; object-fit:contain; vertical-align:middle; margin-right:8px; background:#fff; border:1px solid var(--box-line); }
+  .bar { display:inline-block; width:56px; height:7px; background:var(--soft); border:1px solid var(--box-line); vertical-align:middle; margin-left:8px; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  .chip { background:var(--soft); color:var(--muted); margin-right:3px; white-space:normal; }
+  .chip.era { background:var(--box2); color:var(--text); }
   .chip.tag { background:var(--tag-bg); color:var(--tag); }
-  .chip.tag b { font-weight:800; margin-right:4px; }
-  td.miss { color:var(--no); font-weight:800; }
-  td.ago { color:var(--muted); }
+  .chip.tag b { margin-right:4px; }
+  td.miss { color:var(--no); font-weight:700; }
+  td.ago { color:var(--muted); font-family:var(--sans); font-size:13px; }
   td.miss.zero { color:var(--muted); font-weight:400; }
-  td.era { white-space:nowrap; color:var(--muted); font-size:13px; }
-  .detail { border-left:3px solid var(--ink); overflow:auto; padding:18px 20px; background:var(--card); }
-  .detail h2 { font-size:19px; font-weight:800; margin:0 0 8px; line-height:1.4; }
-  .detail img.big { max-width:100%; max-height:280px; display:block; margin:4px 0 12px; border:2px solid var(--ink); background:#fff; }
+  td.era { white-space:nowrap; color:var(--muted); font-size:14px; }
+  .detail { border-left:1px solid var(--box-line); overflow:auto; padding:18px 24px; }
+  .detail h2 { font-size:19px; font-weight:800; margin:0 0 8px; line-height:1.5; }
+  .detail img.big { max-width:100%; max-height:280px; display:block; margin:4px 0 12px; border:1px solid var(--box-line); background:#fff; }
   .tags { margin:0 0 12px; }
-  .stats { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 16px; }
-  .stats div { background:var(--soft); border:2px solid var(--ink); padding:6px 12px; white-space:nowrap; font-size:13px; }
-  .stats b { display:block; font-size:20px; font-weight:800; }
+  .stats { display:flex; flex-wrap:wrap; margin:10px 0 18px; border:1px solid var(--box-line); }
+  .stats div { flex:1; padding:6px 10px; white-space:nowrap; font-family:var(--sans); font-size:12px; color:var(--muted); text-align:center; }
+  .stats div + div { border-left:1px solid var(--box-line); }
+  .stats b { display:block; font-family:var(--num); font-size:21px; line-height:1.4; color:var(--text); }
   .stats .mine b { color:var(--no); }
-  .occ { border:2px solid var(--ink); padding:10px 12px; margin-bottom:10px; }
-  .occ .head { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; margin-bottom:4px; font-weight:700; }
-  .occ .q { color:var(--muted); }
-  .occ .asks { font-size:13px; margin-top:4px; }
-  .file-ok { font-weight:700; margin-right:6px; }
-  .file-err { background:var(--no-bg); color:var(--no); font-weight:700; padding:2px 6px; }
-  .summary { font-size:12px; color:var(--muted); padding:20px 12px; text-align:center; }
+  .occ { margin-bottom:20px; }
+  .occ .head { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
+  .occ .head .muted { margin-left:auto; }
+  .occ .q { margin:2px 0 6px; }
+  .occ .orig { padding:9px 12px; background:var(--box); border:1px solid var(--box-line); }
+  .occ .asks { margin-top:5px; }
+  .file-ok { color:var(--ok); margin-right:6px; }
+  .file-err { color:var(--no); font-weight:700; }
+  .summary { font-family:var(--sans); font-size:12px; color:var(--muted); padding:20px 12px; text-align:center; }
   .empty { padding:40px; color:var(--muted); text-align:center; }
   .close-detail { display:none; }
   @media (max-width:800px) {
@@ -70,19 +71,20 @@
     .count { margin:0; width:100%; }
     #rounds { --rs-w:min(180px, 42vw); gap:8px; }
     main { display:block; }
-    .list { overflow:visible; }
+    .list { overflow:visible; padding:0; }
     th, td { padding:10px 8px; }
     th:nth-child(2), td:nth-child(2), th:nth-child(5), td:nth-child(5), .bar { display:none; }
     th { white-space:normal; overflow-wrap:normal; font-size:12px; }
     .detail { display:none; }
-    .detail.open { display:block; position:fixed; inset:0; z-index:5; border:none; padding:16px; }
+    .detail.open { display:block; position:fixed; inset:0; z-index:5; border:none; padding:16px; background:var(--bg); }
     .close-detail { display:flex; position:sticky; top:0; margin-left:auto; }
   }
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>한능검 심화</h1>
+  <span class="stamp">심화</span>
+  <h1>한능검 보기 통계</h1>
   <nav class="nav"><a href="퀴즈.html">퀴즈</a><a href="보기_통계.html" aria-current=page>보기 통계</a><a href="문제.html">문제 보기</a></nav>
   <div class="tools">
     <button class="small" id="reload" title="퀴즈 기록(내 오답, 마지막 풂)을 다시 읽어요. 검색·필터·고른 보기는 그대로예요.">↻ 기록 새로고침</button>
@@ -377,7 +379,7 @@ HngContent.start(function () {
       <div class="head"><a class="qlink" href="문제.html#${o.round}-${o.number}" target="_blank" title="문제 보기">${o.round}회 ${o.number}번</a> · 보기 ${'①②③④⑤'[o.choice - 1]}
         <span class="badge ${o.is_answer ? 'ok' : 'no'}">${o.is_answer ? '정답' : '오답'}</span>
         ${o.negative_question ? '<span class="badge neg" title="옳지 않은 것을 고르는 문항이라, 정답 보기는 틀린 설명이에요">부정형 발문</span>' : ''}
-        <span class="muted" style="font-weight:400">${o.points}점</span></div>
+        <span class="muted">[${o.points}점]</span></div>
       <div class="q">${esc(o.question)}</div>
       ${it.type === 'text' ? `<div class="orig">${esc(o.original_text)}</div>` : ''}
       ${o.asks ? `<div class="asks">${esc(o.asks)}: ${esc(o.tag.join(', ') || '(해당 없음)')}</div>` : ''}

@@ -7,43 +7,46 @@
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
 <style>
-  main { max-width:840px; margin:24px auto; padding:0 20px 40px; }
-  .pick { display:flex; gap:10px; align-items:center; margin-bottom:14px; }
-  .pick select { font-weight:700; }
+  main { max-width:800px; margin:0 auto; padding:22px 24px 50px; }
+  .pick { display:flex; gap:8px; align-items:center; margin-bottom:14px; }
+  .pick select { font-family:var(--serif); font-size:17px; font-weight:700; height:38px; }
   .spacer { flex:1; }
-  .nums { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:20px; }
-  .nums a { width:34px; height:30px; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--ink); background:var(--card); color:var(--text); text-decoration:none; font-size:13px; font-weight:700; }
-  .nums a:hover { background:var(--hover); }
-  .nums a.cur { background:var(--primary); color:var(--on-primary); }
+  /* 답안지(OMR) 모양 문항 번호 */
+  .nums { display:flex; flex-wrap:wrap; gap:7px 6px; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--box-line); }
+  .nums a { width:24px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--red); border-radius:12px; color:var(--red); text-decoration:none; font-family:var(--num); font-size:14px; }
+  .nums a:hover { background:var(--no-bg); }
+  .nums a.cur { background:var(--text); border-color:var(--text); color:var(--card); font-weight:700; }
   .qimg { display:block; width:100%; max-width:663px; margin:0 auto; background:#fff; }
-  :root[data-theme=dark] .qimg { border:10px solid #fff; filter:brightness(.9); }
-  .bar { display:flex; gap:8px; align-items:center; margin-top:18px; }
-  .answer { display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; margin:18px 0 8px; padding:10px 14px; font-size:20px; font-weight:800; background:var(--ok-bg); color:var(--ok); border:2px solid var(--ink); }
-  .answer .asks { font-size:14px; }
-  .choice { display:flex; gap:10px; align-items:baseline; padding:10px 8px; border-top:2px solid var(--line); }
-  .answer + .choice { border-top:none; }
-  .choice .no { width:20px; flex:none; font-weight:700; }
-  .choice.ans { background:var(--ok-bg); }
-  .choice.ans .no, .choice.ans .txt { color:var(--ok); font-weight:700; }
+  :root[data-theme=light] .qimg { mix-blend-mode:multiply; }
+  :root[data-theme=dark] .qimg { border:12px solid #fff; filter:brightness(.88); }
+  .bar { display:flex; gap:8px; align-items:center; margin-top:20px; }
+  .answer { display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; margin:22px 0 6px; padding-top:16px; border-top:1px solid var(--box-line); font-size:21px; font-weight:800; color:var(--pen); }
+  .answer .asks { font-size:14px; font-weight:400; }
+  .choice { display:flex; gap:8px; align-items:baseline; padding:9px 10px; }
+  .choice .no { flex:none; }
+  .choice.ans { background:var(--box2); }
+  .choice.ans .no { color:var(--pen); font-weight:800; }
+  .choice.ans .txt { font-weight:700; }
   .choice .txt { flex:1; min-width:0; }
-  .choice .tg { font-size:13px; color:var(--tag); margin-top:2px; font-weight:600; }
-  .choice .st { flex:none; font-size:13px; color:var(--muted); }
-  .choice.ans .st { color:var(--text); }
-  .choice img { max-height:70px; border:2px solid var(--ink); background:#fff; }
+  .choice .tg { font-family:var(--sans); font-size:13px; color:var(--tag); font-weight:400; }
+  .choice .st { flex:none; font-family:var(--sans); font-size:13px; color:var(--muted); }
+  .choice img { max-height:70px; border:1px solid var(--box-line); background:#fff; vertical-align:middle; }
   .empty { padding:40px; text-align:center; color:var(--muted); }
   @media (max-width:640px) {
-    main { margin:14px auto; padding:0 12px 30px; }
-    .nums { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; }
-    .nums a { flex:none; width:40px; height:38px; }
+    main { padding:14px 14px 36px; }
+    .nums { flex-wrap:nowrap; overflow-x:auto; padding-bottom:12px; gap:8px; }
+    .nums a { flex:none; width:32px; height:42px; border-radius:16px; font-size:16px; }
+    .bar .page-no { display:none; }
     .choice { flex-wrap:wrap; }
     .choice .txt { flex-basis:calc(100% - 30px); }
-    .choice .st { width:100%; padding-left:30px; }
+    .choice .st { width:100%; padding-left:24px; }
   }
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>한능검 심화</h1>
+  <span class="stamp">심화</span>
+  <h1>한능검 기출 문제</h1>
   <nav class="nav"><a href="퀴즈.html">퀴즈</a><a href="보기_통계.html">보기 통계</a><a href="문제.html" aria-current=page>문제 보기</a></nav>
   <button type="button" class="theme-btn" data-theme-toggle>☾ 어둡게</button>
 </header>
@@ -102,7 +105,7 @@ HngContent.start(function () {
       <div class="card">
         <div id="qbox"><div class="empty">문항 그림을 불러오는 중이에요…</div></div>
         <div class="bar">
-          <span class="muted">${q.round}회 ${q.number}번 · ${q.points}점</span>
+          <span class="page-no"><span>${q.number}</span><span>${same.length}</span></span><span class="muted">${q.round}회 ${q.number}번 [${q.points}점]</span>
           <span class="spacer"></span>
           <button class="primary" id="reveal">정답 보기 (Space)</button>
         </div>
