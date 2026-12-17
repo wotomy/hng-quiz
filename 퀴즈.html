@@ -8,7 +8,7 @@
   :root { --bg:#f7f6f3; --card:#fff; --line:#e3e0da; --text:#222; --muted:#777; --ok:#1d7a46; --ok-bg:#e3f4ea; --no:#b23b3b; --no-bg:#f9e5e5; --accent:#2d5fa8; --tag:#6a3f8f; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
-  header { display:flex; align-items:center; gap:16px; padding:16px 24px; border-bottom:1px solid var(--line); }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:16px 24px; border-bottom:1px solid var(--line); }
   h1 { font-size:20px; margin:0; }
   a.btn, button { font:inherit; font-size:14px; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; text-decoration:none; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -95,6 +95,7 @@
 <header>
   <h1>보기 태그 퀴즈</h1>
   <a class="btn" href="보기_통계.html">← 보기 통계</a>
+  <span id="dbUpdate"></span>
   <span class="muted" id="syncMark" style="margin-left:auto;font-size:13px"></span>
 </header>
 <main id="app"></main>
@@ -500,7 +501,7 @@ HngContent.start(function () {
   let syncOpen = false, syncMsg = '';
   function syncRow() {
     const st = GistSync.state, err = esc(GistSync.error);
-    const imp = '<span class="mini" id="syncImport">기록 파일 가져오기</span><input type="file" id="syncFile" accept=".json,application/json" hidden><span class="mini" id="syncUpload">시험 내용 올리기</span>';
+    const imp = '<span class="mini" id="syncImport">기록 파일 가져오기</span><input type="file" id="syncFile" accept=".json,application/json" hidden>';
     if (st === 'ok') return `<span class="ok-text">✓ 내 Gist 로 연동 중</span> ${imp}${syncMsg ? `<div class="sync-help">${esc(syncMsg)}</div>` : ''}`;
     if (st === 'waiting') return `<span class="muted">${err} (기록은 이 기기에 남아 있어요)</span>`;
     const head = st === 'stopped' ? `<span class="no-text">${err}</span> ` : '';
@@ -520,12 +521,6 @@ HngContent.start(function () {
       if (onStart()) renderStart();
     });
     on('syncOff', 'click', () => { if (confirm('이 기기의 연동을 끊을까요? Gist 와 이 기기의 기록은 지워지지 않아요.')) { syncMsg = ''; GistSync.disconnect(); } });
-    on('syncUpload', 'click', () => {
-      const el = document.getElementById('syncUpload');
-      HngContent.pickAndUpload(t => { el.textContent = t; })
-        .then(r => { syncMsg = `시험 내용을 올렸어요 (새로 올림 ${r.sent}개, 그대로 ${r.same}개).`; }, err => { syncMsg = '올리지 못했어요: ' + err.message; })
-        .then(() => { if (onStart()) renderStart(); });
-    });
     on('syncImport', 'click', () => document.getElementById('syncFile').click());
     on('syncFile', 'change', async e => {
       const f = e.target.files[0];
