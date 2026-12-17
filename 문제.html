@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한능검 심화 문제 보기</title>
-<link rel="stylesheet" href="theme.css?v=1217h">
-<script src="theme.js?v=1217h"></script>
+<link rel="stylesheet" href="theme.css?v=1217i">
+<script src="theme.js?v=1217i"></script>
 <style>
   main { max-width:800px; margin:0 auto; padding:22px 24px 50px; }
   .pick { display:flex; gap:8px; align-items:center; margin-bottom:14px; }
@@ -55,8 +55,8 @@
   <div id="app"></div>
 </main>
 <script src="choices_index.js"></script>
-<script src="gist_sync.js?v=1217h"></script>
-<script src="content_store.js?v=1217h"></script>
+<script src="gist_sync.js?v=1217i"></script>
+<script src="content_store.js?v=1217i"></script>
 <script>
 HngContent.start(function () {
   const data = window.CHOICES_INDEX;
@@ -97,7 +97,8 @@ HngContent.start(function () {
       const it = q.keys[n] && items.get(q.keys[n]);
       const body = q.choice_type === 'image' ? `<img src="${esc(HngContent.src(c))}" alt=""> <span class="muted">${esc(it ? it.text : '')}</span>` : esc(c);
       const st = it ? `출제 ${it.count}번 · 정답 비율 ${Math.round(it.answer_rate * 100)}% · <a href="보기_통계.html#${encodeURIComponent(it.key)}" target="_blank">통계</a>` : '';
-      const tg = q.tags && q.tags[n] && q.tags[n].length ? `<div class="tg" data-kind="${esc(q.asks)}">${esc(q.asks)}: ${esc(q.tags[n].join(', '))}</div>` : '';
+      const kind = (q.kinds && q.kinds[n]) || q.asks; // 인물 문항의 왕처럼 묻는 것과 종류가 다른 보기가 있다
+      const tg = q.tags && q.tags[n] && q.tags[n].length ? `<div class="tg" data-kind="${esc(kind)}">${esc(kind)}: ${esc(q.tags[n].join(', '))}</div>` : '';
       return `<div class="choice ${q.answer === n + 1 ? 'ans' : ''}"><span class="no">${MARK[n]}</span><span class="txt">${body}${tg}</span><span class="st">${st}</span></div>`;
     }).join('');
     $('app').innerHTML = `
