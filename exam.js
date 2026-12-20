@@ -1,5 +1,5 @@
 // 기출문제 풀이. 세션에는 문항 번호와 응답만 남기고 원문은 기존 자료에서 읽는다.
-function startExam({ app, data, shuffle, esc, reviewChoices }) {
+function startExam({ app, data, shuffle, esc, reviewChoices, quitButton, markAnswer, markNumber }) {
   const $ = id => document.getElementById(id);
   const key = q => q.round + '-' + q.number;
   const questions = new Map(data.questions.map(q => [key(q), q]));
@@ -102,16 +102,18 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
       <div id="paper" class="muted" tabindex="0" role="region" aria-label="문제지">문항을 불러오는 중…</div>
       <aside class="answer-sheet" aria-label="답안지">
       <div class="meter"><i style="width:${100*(i+1)/ids.length}%"></i></div>
-      <div class="progress"><strong>답안지</strong>
-        <span>${q.round}회 ${q.number}번 [${q.points}점]</span>
+      <div class="progress"><div class="ask"><span class="num qno">${q.number}.</span>
+        <span class="pt">${q.round}회 [${q.points}점]</span></div>
         <span class="page-no"><span>${i+1}</span><span>${ids.length}</span></span></div>
       <div class="omr">${[1,2,3,4,5].map(n=>`<button disabled data-n="${n}">${n}</button>`).join('')}</div>
-      <div class="actions"><label><input type="checkbox" id="flag" ${flags[id]?'checked':''}> 헷갈림</label>
+      <div class="verdict" aria-live="polite"></div>
+      <div class="actions">
         ${test ? '<button id="prev">이전</button>' : '<button id="skip" disabled>모르겠어요</button>'}
-        <button id="forward" class="primary">${i+1 < ids.length ? '다음 →' : test ? '제출' : '결과 보기'}</button>
+        ${quitButton}
+        <button id="forward" class="primary">${i+1 < ids.length ? '다음' : test ? '제출' : '결과 보기'}</button>
       </div>
-      <div class="exam-tools"><button class="small" id="pause">저장 후 나가기</button>
-        <button class="small" id="quit">그만하기</button>
+      <div class="exam-tools"><label><input type="checkbox" id="flag" ${flags[id]?'checked':''}> 헷갈림</label>
+        <button class="small" id="pause">저장 후 나가기</button>
         <button class="small" id="expand" aria-controls="extra" aria-expanded="false" ${test?'':'hidden'}>${test?'문항 이동':'보기 확인'}</button>
       </div>
       <div id="extra">
@@ -137,9 +139,11 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
         $('skip').disabled = !ready || locked;
         $('forward').disabled = !locked;
         if (locked && !$('feedback').children.length) {
-          $('feedback').innerHTML = feedback(q, answers[id]);
+          const ok = answers[id] === q.answer;
+          markNumber(ok);
+          markAnswer(app.querySelector('.verdict'), ok, marks[q.answer]);
+          $('feedback').innerHTML = feedback(q, answers[id], false);
           $('expand').hidden = false;
-          $('expand').textContent = (answers[id] === q.answer ? '정답' : '오답') + ' · ' + marks[q.answer] + ' ▾';
         }
       }
     }
@@ -153,7 +157,7 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
       session.ids = completed;
       session.done = true;
       GistSync.saveExam(session, test ? completed.map(grade) : []);
-      if (completed.length) results(); else home();
+      results();
     }
     function go(j) {
       if (!current()) return;
@@ -170,9 +174,7 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
     $('pause').onclick = home;
     $('quit').onclick = () => {
       if (!current()) return;
-      const completed = ids.filter(k => k in answers);
-      const message = completed.length ? `지금까지 푼 ${completed.length}문항만 채점하고 종료할까요?` : '푼 문항이 없습니다. 종료할까요?';
-      if (confirm(message)) finish(completed);
+      finish(ids.filter(k => k in answers));
     };
     function centerNumber() {
       const number = $('numbers')?.querySelector('.primary');
@@ -218,9 +220,9 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
     window.scrollTo(0,0);
   }
 
-  function feedback(q, answer) {
+  function feedback(q, answer, heading = true) {
     const ok = answer === q.answer;
-    return `<h2 class="${ok?'ok-text':'no-text'}">${ok?'정답':'오답'} · 내 답 ${marks[answer||0]} · 정답 ${marks[q.answer]}</h2>
+    return `${heading ? `<h2 class="${ok?'ok-text':'no-text'}">${ok?'정답':'오답'} · 내 답 ${marks[answer||0]} · 정답 ${marks[q.answer]}</h2>` : ''}
       ${q.choices.map((c,j) => {
         const it = items.get(q.keys[j]);
         const tags = q.tags?.[j]?.join(', ');
@@ -231,6 +233,12 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
   }
   function results() {
     const { ids, answers } = session;
+    if (!ids.length) {
+      app.innerHTML = '<div class="card"><h2>결과</h2><div class="score">0 / 0</div><div class="actions"><button id="home">처음으로</button></div></div>';
+      $('home').onclick = home;
+      window.scrollTo(0,0);
+      return;
+    }
     const wrong = ids.filter(id => grade(id).wrong);
     const unsure = ids.filter(id => grade(id).unsure);
     const points = list => list.reduce((sum,id) => sum + questions.get(id).points, 0);

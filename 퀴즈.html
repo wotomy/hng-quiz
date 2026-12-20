@@ -71,9 +71,9 @@
   .answer-sheet { min-width:0; border-left:1px solid var(--box-line); padding-left:20px; display:flex; flex-direction:column; }
   .answer-sheet > :not(#extra) { flex:none; }
   .answer-sheet .progress { margin-bottom:0; }
-  .answer-sheet strong { font:800 20px var(--serif); color:var(--red); letter-spacing:.18em; }
   .exam-tools { display:flex; align-items:center; gap:6px; margin-top:12px; }
-  .exam-tools #quit { color:var(--no); }
+  .answer-sheet .ask { margin:0; padding:10px 0 10px 16px; gap:16px; align-items:center; color:var(--text); }
+  .answer-sheet .verdict:not(:empty) { margin-top:4px; }
   #expand { display:none; }
   #extra { overflow:auto; overscroll-behavior:contain; }
   @media (min-width:851px) and (min-height:540px) {
@@ -92,8 +92,9 @@
   .omr button { width:44px; height:54px; padding:0; border:1px solid var(--red); border-radius:24px; color:var(--red); font:700 22px var(--num); }
   .omr button[aria-pressed=true] { background:var(--text); color:var(--card); border-color:var(--text); opacity:1; }
   .omr button.correct { outline:3px solid var(--ok); outline-offset:3px; opacity:1; }
-  .exam .actions label { margin-right:auto; }
-  .exam .actions button { padding:8px 10px; white-space:nowrap; }
+  .exam-tools label { margin-right:auto; font-size:14px; }
+  .exam .actions button { white-space:nowrap; }
+  .exam .actions button:first-child { margin-right:auto; padding-inline:8px; }
   #feedback:not(:empty), #numbers { margin-top:20px; }
   #numbers { display:grid; grid-template-columns:repeat(auto-fit,minmax(48px,1fr)); gap:5px; }
   #numbers button { padding:8px 0; }
@@ -102,8 +103,7 @@
     main:has(.answer-sheet) { padding-bottom:0; }
     .answer-sheet { position:sticky; bottom:0; background:var(--bg); border:none; padding:8px 0 max(8px,env(safe-area-inset-bottom)); max-height:80dvh; overflow:auto; }
     .answer-sheet .meter { margin-bottom:5px; }
-    .answer-sheet strong { font-size:16px; }
-    .exam .omr { margin-top:5px; padding:7px 0; }
+    .exam .omr { margin-top:0; padding:7px 0; }
     .exam .omr button { height:44px; width:40px; }
     .exam .actions, .exam-tools { margin-top:6px; gap:5px; }
     .exam .actions button, .exam-tools button.small { padding:7px 6px; }
@@ -157,11 +157,19 @@
 <script src="answer_aliases.js?v=1217k"></script>
 <script src="range_slider.js?v=1217k"></script>
 <script src="gist_sync.js?v=1220"></script>
-<script src="exam.js?v=1220b"></script>
+<script src="exam.js?v=1220c"></script>
 <script src="content_store.js?v=1217k"></script>
 <script src="quiz_store.js?v=1217k"></script>
 <script>
 HngContent.start(function () {
+  const quitButton = '<button type="button" id="quit">그만하기</button>';
+  function markAnswer(el, ok, answer) {
+    el.className = 'verdict ' + (ok ? 'ok' : 'no');
+    el.textContent = (ok ? '맞음' : '틀림') + ' · 정답: ' + answer;
+  }
+  function markNumber(ok) {
+    app.querySelector('.qno').classList.add(ok ? 'ok' : 'no');
+  }
   const data = window.CHOICES_INDEX;
   const app = document.getElementById('app');
   if (!data) {
@@ -486,7 +494,7 @@ HngContent.start(function () {
             : `<input type="text" name="f${n}" placeholder="${esc(f.kind)} 이름">`}
           <div class="verdict"></div></div></div>`).join('')}
         <div class="actions">
-          <button type="button" id="quit">그만하기</button>
+          ${quitButton}
           <button type="submit" class="primary" id="submit">확인</button>
         </div>
       </form>
@@ -511,14 +519,13 @@ HngContent.start(function () {
         const ok = f.kind === ERA_FIELD ? input === f.answers[0] : isCorrect(input, f.answers);
         const box = app.querySelector(`.field[data-n="${n}"]`);
         const v = box.querySelector('.verdict');
-        v.className = 'verdict ' + (ok ? 'ok' : 'no');
-        v.textContent = (ok ? '맞음' : '틀림') + ' · 정답: ' + f.answers.join(', ');
+        markAnswer(v, ok, f.answers.join(', '));
         if (f.kind !== ERA_FIELD) box.querySelector('input').readOnly = true;
         else app.querySelectorAll('.eras button').forEach(b => { if (b.dataset.era === f.answers[0]) b.style.background = 'var(--ok-bg)'; });
         return { kind: f.kind, input, ok, answers: f.answers };
       });
       const allOk = res.every(r => r.ok);
-      app.querySelector('.qno').classList.add(allOk ? 'ok' : 'no'); // 빨간 펜 채점
+      markNumber(allOk);
       const k = qkey(it, cur.field.kind), w = loadWrong(), rt = loadRight(), ms = loadMisses();
       if (allOk) { delete w[k]; rt[k] = (rt[k] || 0) + 1; } else { w[k] = (w[k] || 0) + 1; delete rt[k]; ms[k] = (ms[k] || 0) + 1; }
       saveWrong(w); saveRight(rt); saveMisses(ms);
@@ -635,7 +642,7 @@ HngContent.start(function () {
     document.title = document.querySelector('h1').textContent = '한능검 기출 풀이';
     document.querySelector('.nav [aria-current]').removeAttribute('aria-current');
     document.querySelector('.nav a[href$="?exam"]').setAttribute('aria-current','page');
-    startExam({ app, data, shuffle, esc, reviewChoices });
+    startExam({ app, data, shuffle, esc, reviewChoices, quitButton, markAnswer, markNumber });
   } else if (params.has('review')) {
     const ids = new Set(JSON.parse(sessionStorage.getItem('exam-review') || '[]'));
     const list = reviewChoices(data.questions.filter(q => ids.has(q.round + '-' + q.number)));
