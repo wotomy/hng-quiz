@@ -12,6 +12,7 @@
   const FROM_SYNCED = 'hng-sync-from-file'; // 연동된 기록 파일을 읽어 온 브라우저 표시(두 배로 세지 않으려고)
   const DESC = '한능검 퀴즈 기록 (hng-quiz-sync)', META = 'hng-quiz-sync.json';
   const MIN_GAP = 8000; // GitHub 쓰기 제한(시간당 약 500번)을 넘지 않게 저장 사이에 두는 간격
+  const EXAM = 'hng-exam-view', LOCAL_EXAM = 'hng-exam-local';
 
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -54,6 +55,22 @@
     if (v && own()) write(SHADOW, v); // 이름만 바뀐 것이 새로 푼 것으로 세지지 않게
   }
 
+  // 기출은 회차-번호별로 시도·오답 수를 합산하고 최근 판정과 이어풀기는 시간순으로 고른다.
+  function mergeExam(docs) {
+    const result = { records: {}, session: null };
+    for (const { exam } of docs) {
+      if (!exam) continue;
+      if (exam.session && exam.session.time > (result.session?.time || 0)) result.session = exam.session;
+      for (const [id, row] of Object.entries(exam.records)) {
+        if (!/^\d+-\d+$/.test(id)) continue;
+        const r = result.records[id] ||= { seen: 0, misses: 0, time: 0 };
+        r.seen += row.seen;
+        r.misses += row.misses;
+        if (row.time > r.time) Object.assign(r, { time: row.time, wrong: row.wrong, unsure: row.unsure });
+      }
+    }
+    return result;
+  }
   function merge(docs) {
     docs = docs.map(canonDoc);
     const epoch = Math.max(0, ...docs.map(d => d.epoch || 0)); // '오답 기록 지우기'를 한 마지막 시각. 그 전 횟수는 버린다
@@ -62,7 +79,7 @@
     live.forEach(d => maxInto(m, d.base.m)); live.forEach(d => addInto(m, d.m));
     docs.forEach(d => maxInto(s, d.base.s)); docs.forEach(d => addInto(s, d.s));
     docs.forEach(d => { maxInto(l, d.l); laterInto(w, d.w); laterInto(r, d.r); });
-    return { epoch, view: { w: positive(w), r: positive(r), m, s, l } };
+    return { epoch, view: { w: positive(w), r: positive(r), m, s, l }, exam: mergeExam(docs) };
   }
 
   function newDoc() {
@@ -78,6 +95,7 @@
   function ensureOwn() {
     if (own()) return;
     const d = newDoc(), v = getView();
+    d.exam = read(LOCAL_EXAM, null);
     if (!localStorage.getItem(FROM_SYNCED)) addBase(d, v);
     write(OWN, d); write(SHADOW, v); markDirty();
   }
@@ -108,12 +126,14 @@
   // 다른 기기 파일들과 합쳐 화면 기록을 새로 만든다. 바뀐 게 있으면 true
   function apply(others) {
     record(); // 받는 사이에 푼 것부터 적는다
-    const d = own(), { epoch, view } = merge([d, ...others]);
+    const d = own(), { epoch, view, exam } = merge([d, ...others]);
+    const examChanged = JSON.stringify(exam) !== localStorage.getItem(EXAM);
+    if (examChanged) write(EXAM, exam);
     if ((d.epoch || 0) < epoch) { d.epoch = epoch; d.base.m = {}; d.m = {}; write(OWN, d); markDirty(); }
     const sorted = o => JSON.stringify(Object.entries(o).sort((a, b) => a[0] < b[0] ? -1 : 1));
     const cur = getView(), changed = Object.keys(VIEW).some(a => sorted(cur[a]) !== sorted(view[a]));
     if (changed) { Object.entries(VIEW).forEach(([a, k]) => write(k, view[a])); write(SHADOW, view); }
-    return changed;
+    return changed || examChanged;
   }
 
   // ---------- GitHub ----------
@@ -220,6 +240,29 @@
     get pending() { return !!localStorage.getItem(DIRTY); },
     onChange(f) { listeners.push(f); },
     sync,
+    exam() { return read(EXAM, { records: {}, session: null }); },
+    saveExam(session, grades = []) {
+      const d = own(), view = this.exam();
+      const mine = d ? d.exam : read(LOCAL_EXAM, null);
+      const exam = mine || { records: {} };
+      session.time = Math.max(Date.now(), (view.session?.time || 0) + 1);
+      for (const target of [exam, view]) {
+        target.session = session;
+        for (const { id, wrong, unsure } of grades) {
+          const row = target.records[id] ||= { seen: 0, misses: 0 };
+          row.seen++;
+          if (wrong) row.misses++;
+          Object.assign(row, { time: session.time, wrong, unsure });
+        }
+      }
+      if (d) {
+        d.exam = exam;
+        write(OWN, d);
+        markDirty();
+        schedule();
+      } else write(LOCAL_EXAM, exam);
+      write(EXAM, view);
+    },
     init() {
       if (!on()) return Promise.resolve();
       if (started) return sync();
