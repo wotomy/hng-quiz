@@ -66,7 +66,25 @@
   .occ.cur + .occ { border-top:none; }
   .occ .q { margin-top:4px; color:var(--muted); }
   .occ .orig { margin:3px 0 2px; }
-  .score { display:inline-block; font-family:var(--num); font-size:58px; line-height:1.1; font-weight:700; font-style:italic; color:var(--pen); padding:0 10px 4px; border-bottom:6px double var(--pen); transform:rotate(-4deg); margin:8px 0 14px 10px; }
+  .score { display:inline-block; font-family:var(--num); font-size:clamp(36px,10vw,58px); line-height:1.1; font-weight:700; font-style:italic; color:var(--pen); padding:0 10px 4px; border-bottom:6px double var(--pen); transform:rotate(-4deg); margin:8px 0 14px 10px; }
+  #qform.exam { margin:0 auto; }
+  #paper img { display:block; width:100%; max-width:663px; margin:auto; background:white; }
+  :root[data-theme=light] #paper img { mix-blend-mode:multiply; }
+  :root[data-theme=dark] #paper img { border:10px solid white; filter:brightness(.88); }
+  .omr { display:flex; justify-content:space-evenly; padding:16px 0; margin-top:16px; border-block:1px solid var(--red); }
+  .omr button { width:44px; height:54px; padding:0; border:1px solid var(--red); border-radius:24px; color:var(--red); font:700 22px var(--num); }
+  .omr button[aria-pressed=true] { background:var(--text); color:var(--card); border-color:var(--text); opacity:1; }
+  .omr button.correct { outline:3px solid var(--ok); outline-offset:3px; opacity:1; }
+  .exam .actions label { margin-right:auto; }
+  .exam .actions button { padding:8px 10px; white-space:nowrap; }
+  #feedback:not(:empty), #numbers { margin-top:20px; }
+  #numbers { display:grid; grid-template-columns:repeat(auto-fit,minmax(48px,1fr)); gap:5px; }
+  #numbers button { padding:8px 0; }
+  .exam-choice { padding:8px; }
+  .exam-choice.right { background:var(--box2); font-weight:700; }
+  .exam-choice img { max-height:90px; max-width:85%; vertical-align:middle; }
+  .exam-choice .muted { margin-left:20px; font-size:13px; }
+  .wrong summary { cursor:pointer; margin-bottom:8px; }
   .wrong { border-top:1px solid var(--line); padding:10px 2px; }
   .wrong .ans { font-family:var(--sans); font-size:13px; color:var(--tag); margin-top:2px; }
   .sync-help { flex-basis:100%; font-family:var(--sans); font-size:13px; color:var(--muted); line-height:1.6; }
@@ -98,7 +116,7 @@
 <header class="top">
   <span class="stamp">심화</span>
   <h1>한능검 기출 퀴즈</h1>
-  <nav class="nav"><a href="퀴즈.html" aria-current=page>퀴즈</a><a href="보기_통계.html">보기 통계</a><a href="문제.html">문제 보기</a></nav>
+  <nav class="nav"><a href="퀴즈.html" aria-current=page>보기 퀴즈</a><a href="퀴즈.html?exam">기출 풀이</a><a href="보기_통계.html">보기 통계</a><a href="문제.html">문제 보기</a></nav>
   <div class="tools"><span id="dbUpdate"></span><span id="syncMark"></span></div>
   <button type="button" class="theme-btn" data-theme-toggle>☾ 어둡게</button>
 </header>
@@ -107,7 +125,8 @@
 <script src="choices_index.js"></script>
 <script src="answer_aliases.js?v=1217k"></script>
 <script src="range_slider.js?v=1217k"></script>
-<script src="gist_sync.js?v=1217k"></script>
+<script src="gist_sync.js?v=1220"></script>
+<script src="exam.js?v=1220"></script>
 <script src="content_store.js?v=1217k"></script>
 <script src="quiz_store.js?v=1217k"></script>
 <script>
@@ -201,14 +220,14 @@ HngContent.start(function () {
       <span class="mini" data-all="${name}">모두</span><span class="mini" data-none="${name}">해제</span></span>`;
   }
 
-  function fieldsFor(item) {
+  function fieldsFor(item, review = false) {
     const f = [];
     if (settings.withEra && item.era) f.push({ kind: ERA_FIELD, answers: [item.era] });
     // 문제 하나 = 실제로 나온 문항 하나. 그 문항에 실린 보기 원문을 보여 주고, 그 문항이 묻는 태그를 맞힌다.
     // 보기 문장에 답이 그대로 들어 있는 태그는 묻지 않는다 (예: "보안회가 ~" 의 단체: 보안회)
     const given = (vs, t) => vs.some(v => [...forms(v)].some(x => x.length >= 2 && t.includes(x)));
     item.occurrences.forEach(o => {
-      if (!o.asks || !o.tag || !o.tag.length || !settings.kinds.has(o.asks)) return;
+      if (!o.asks || !o.tag || !o.tag.length || (!review && !settings.kinds.has(o.asks))) return;
       if (!settings.rounds.has(o.round)) return;
       if (item.type !== 'image' && given(o.tag, norm(o.original_text))) return;
       f.push({ kind: o.asks, answers: o.tag, occ: o });
@@ -574,7 +593,26 @@ HngContent.start(function () {
   QuizStore.onChange(() => { if (onStart()) renderStart(); });
   GistSync.onChange(() => { syncMark(); if (onStart()) renderStart(); });
   GistSync.migrate();
-  renderStart();
+  function reviewChoices(qs) {
+    const ids = new Set(qs.map(q => q.round + '-' + q.number));
+    return data.items.flatMap(item => fieldsFor(item, true)
+      .filter(f => f.occ && ids.has(f.occ.round + '-' + f.occ.number))
+      .map(field => ({item, field})));
+  }
+  const params = new URLSearchParams(location.search);
+  if (params.has('exam')) {
+    document.title = document.querySelector('h1').textContent = '한능검 기출 풀이';
+    document.querySelector('.nav [aria-current]').removeAttribute('aria-current');
+    document.querySelector('.nav a[href$="?exam"]').setAttribute('aria-current','page');
+    startExam({ app, data, shuffle, esc, reviewChoices });
+  } else if (params.has('review')) {
+    const ids = new Set(JSON.parse(sessionStorage.getItem('exam-review') || '[]'));
+    const list = reviewChoices(data.questions.filter(q => ids.has(q.round + '-' + q.number)));
+    if (list.length) {
+      quiz = { list: shuffle(list), i: 0, results: [] };
+      renderQuestion();
+    } else renderStart();
+  } else renderStart();
   QuizStore.init().then(() => GistSync.init()).then(syncMark);
 });
 </script>

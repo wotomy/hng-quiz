@@ -248,10 +248,12 @@
       session.time = Math.max(Date.now(), (view.session?.time || 0) + 1);
       for (const target of [exam, view]) {
         target.session = session;
-        for (const { id, wrong, unsure } of grades) {
+        for (const { id, wrong, unsure, flagOnly } of grades) {
           const row = target.records[id] ||= { seen: 0, misses: 0 };
-          row.seen++;
-          if (wrong) row.misses++;
+          if (!flagOnly) {
+            row.seen++;
+            if (wrong) row.misses++;
+          }
           Object.assign(row, { time: session.time, wrong, unsure });
         }
       }
