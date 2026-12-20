@@ -69,7 +69,7 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
     if (!$('summary')) return;
     const { records, session: last } = GistSync.exam();
     const rows = Object.values(records);
-    const resume = last && last.ids.every(id => questions.has(id));
+    const resume = last && last.ids.length && last.ids.every(id => questions.has(id));
     $('summary').innerHTML = `<div class="row">푼 문제 ${rows.length} / ${questions.size} · 오답 ${rows.filter(r=>r.wrong).length} · 헷갈림 ${rows.filter(r=>r.unsure).length}</div>
       ${resume ? `<div class="row"><button id="resume">${last.done ? '최근 결과 보기' : '이어 풀기'} · ${last.test ? '실전' : '연습'} ${Object.keys(last.answers).length}/${last.ids.length}</button></div>` : ''}`;
     if (resume) $('resume').onclick = () => { session = last; last.done ? results() : show(); };
@@ -98,19 +98,26 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
   function show() {
     const { ids, i, answers, flags, test } = session;
     const id = ids[i], q = questions.get(id);
-    app.innerHTML = `<div class="card exam" id="qform">
+    app.innerHTML = `<div class="exam" id="qform">
+      <div id="paper" class="muted" tabindex="0" role="region" aria-label="문제지">문항을 불러오는 중…</div>
+      <aside class="answer-sheet" aria-label="답안지">
       <div class="meter"><i style="width:${100*(i+1)/ids.length}%"></i></div>
-      <div class="progress"><button class="small" id="pause">목록으로</button>
+      <div class="progress"><strong>답안지</strong>
         <span>${q.round}회 ${q.number}번 [${q.points}점]</span>
         <span class="page-no"><span>${i+1}</span><span>${ids.length}</span></span></div>
-      <div id="paper" class="muted">문항을 불러오는 중…</div>
       <div class="omr">${[1,2,3,4,5].map(n=>`<button disabled data-n="${n}">${n}</button>`).join('')}</div>
       <div class="actions"><label><input type="checkbox" id="flag" ${flags[id]?'checked':''}> 헷갈림</label>
         ${test ? '<button id="prev">이전</button>' : '<button id="skip" disabled>모르겠어요</button>'}
         <button id="forward" class="primary">${i+1 < ids.length ? '다음 →' : test ? '제출' : '결과 보기'}</button>
       </div>
-      <div id="feedback" aria-live="polite"></div>
-      ${test ? `<div id="numbers">${ids.map((k,j)=>`<button data-i="${j}" class="small ${i===j?'primary':k in answers?'done':''}">${j+1}${flags[k]?'★':''}</button>`).join('')}</div>` : ''}
+      <div class="exam-tools"><button class="small" id="pause">저장 후 나가기</button>
+        <button class="small" id="quit">그만하기</button>
+        <button class="small" id="expand" aria-controls="extra" aria-expanded="false" ${test?'':'hidden'}>${test?'문항 이동':'보기 확인'}</button>
+      </div>
+      <div id="extra">
+        ${test ? `<div id="numbers">${ids.map((k,j)=>`<button data-i="${j}" class="small ${i===j?'primary':k in answers?'done':''}">${j+1}${flags[k]?'★':''}</button>`).join('')}</div>` : '<div id="feedback" aria-live="polite"></div>'}
+      </div>
+      </aside>
     </div>`;
     const box = $('paper');
     let ready = false;
@@ -129,7 +136,11 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
       } else {
         $('skip').disabled = !ready || locked;
         $('forward').disabled = !locked;
-        if (locked) $('feedback').innerHTML = feedback(q, answers[id]);
+        if (locked && !$('feedback').children.length) {
+          $('feedback').innerHTML = feedback(q, answers[id]);
+          $('expand').hidden = false;
+          $('expand').textContent = (answers[id] === q.answer ? '정답' : '오답') + ' · ' + marks[q.answer] + ' ▾';
+        }
       }
     }
     function answer(n) {
@@ -137,16 +148,19 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
       answers[id] = n;
       GistSync.saveExam(session, test ? [] : [grade(id)]);
       paint();
-      if (!test) $('feedback').scrollIntoView({block:'nearest'});
+    }
+    function finish(completed) {
+      session.ids = completed;
+      session.done = true;
+      GistSync.saveExam(session, test ? completed.map(grade) : []);
+      if (completed.length) results(); else home();
     }
     function go(j) {
       if (!current()) return;
       if (j === ids.length) {
         const blank = ids.length - Object.keys(answers).length;
         if (test && !confirm(`미응답 ${blank}문항은 오답 처리됩니다. 제출할까요?`)) return;
-        session.done = true;
-        GistSync.saveExam(session, test ? ids.map(grade) : []);
-        results();
+        finish(ids);
       } else {
         session.i = j;
         GistSync.saveExam(session);
@@ -154,6 +168,24 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
       }
     }
     $('pause').onclick = home;
+    $('quit').onclick = () => {
+      if (!current()) return;
+      const completed = ids.filter(k => k in answers);
+      const message = completed.length ? `지금까지 푼 ${completed.length}문항만 채점하고 종료할까요?` : '푼 문항이 없습니다. 종료할까요?';
+      if (confirm(message)) finish(completed);
+    };
+    function centerNumber() {
+      const number = $('numbers')?.querySelector('.primary');
+      if (!number) return;
+      const panel = $('extra');
+      panel.scrollTop += number.getBoundingClientRect().top - panel.getBoundingClientRect().top
+        - (panel.clientHeight - number.offsetHeight) / 2;
+    }
+    $('expand').onclick = () => {
+      const open = $('extra').classList.toggle('open');
+      $('expand').setAttribute('aria-expanded', open);
+      if (open) centerNumber();
+    };
     $('flag').onchange = e => {
       if (!current()) return;
       flags[id] = e.target.checked;
@@ -163,6 +195,7 @@ function startExam({ app, data, shuffle, esc, reviewChoices }) {
     if (test) {
       $('prev').onclick = () => go(i-1);
       app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => go(+b.dataset.i));
+      centerNumber();
     } else $('skip').onclick = () => answer(0);
     $('forward').onclick = () => go(i+1);
     paint();
