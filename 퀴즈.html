@@ -181,6 +181,54 @@ HngContent.start(function () {
   const kinds = data.tag_kinds || [];
   const allRounds = data.rounds.map(r => r.round);
   const ERA_FIELD = '시대 구분';
+  // 기출 사료를 요약한 두 기준점과 첫 사건의 시점. 사이 여부는 원문 정답을 우선한다.
+  const intervals = {
+    '68-5':[642,'김춘추의 고구려 원군 요청','나당 동맹 체결'],
+    '69-5':[612,'살수 대첩','안시성 전투'],
+    '69-17':[1231,'살리타의 고려 침입','제국 대장 공주 측근의 사패 회수 건의'],
+    '69-39':[1946,'신한공사 설립','농지 개혁법 제정'],
+    '70-15':[1232,'강화도 천도','여몽 연합군의 일본 원정'],
+    '70-28':[1866,'병인양요','신미양요'],
+    '71-11':[940,'역분전 지급','전시과 개정'],
+    '71-22':[1624,'이괄의 난','심양의 소현 세자에게 경작 요구'],
+    '71-29':[1876,'강화도 조약 부록 체결','조영 수호 통상 조약 체결'],
+    '71-39':[1920,'회사령 폐지','조선 총독부 농촌 진흥 위원회 설치'],
+    '72-3':[371,'백제의 평양성 공격','백제의 도살성 점령'],
+    '72-30':[1876,'조일 무역 규칙 체결','조일 통상 장정 개정'],
+    '73-2':[642,'연개소문의 정변','검모잠의 고구려 부흥 운동'],
+    '73-31':[1894,'고부 농민 봉기','동학 농민군의 전주성 점령'],
+    '73-50':[2007,'10·4 남북 공동 선언','판문점 선언'],
+    '74-4':[554,'관산성 전투','백제의 대야성 함락'],
+    '74-12':[942,'만부교 사건','거란 침입으로 현종이 나주로 피란'],
+    '75-2':[-200,'준왕이 중국 유민을 받아들임','한의 왕검성 포위'],
+    '75-10':[927,'견훤의 경주 침공','고창 전투'],
+    '75-22':[1545,'인종의 조광조 복권 유언','양재역 벽서 사건'],
+    '77-6':[660,'김법민과 소정방의 덕물도 회동','기벌포 전투'],
+    '79-10':[780,'김지정의 난','장보고 딸의 왕비 책봉 논의'],
+    '79-14':[1126,'이자겸의 난','무신 정변'],
+    '79-22':[1598,'임진왜란 종결','정묘호란 때 후금과 강화'],
+    '80-15':[1179,'경대승의 도방 설치','최우의 정방 설치'],
+    '80-37':[1920,'청산리 대첩','쌍성보 전투'],
+    '81-5':[244,'관구검의 환도성 함락','신라의 광개토 대왕 원군 요청'],
+    '81-34':[1907,'한일 신협약 체결','경찰권 위탁 각서 체결'],
+    '81-48':[1996,'한국의 OECD 가입','한미 FTA 체결']
+  };
+  const positions = ['(가) 이전','(가)와 (나) 사이','(나) 이후'];
+  function intervalField(o) {
+    const id = o.round + '-' + o.number;
+    if (!intervals[id] || o.asks !== '시기' || !o.question.includes('사이')) return null;
+    const [start, a, b] = intervals[id];
+    const tag = o.tag[0];
+    const year = parseInt(tag, 10);
+    // 연도 대신 왕·사건으로 적힌 오답과 같은 해의 사건만 별도로 판정한다.
+    let pos = o.is_answer ? 1 : year < start ? 0 : year > start ? 2 : null;
+    if (!o.is_answer && pos === null) {
+      if (tag === '노태우 정부' || tag === '광해군') pos = 0;
+      else if (['공민왕','온조','예송','동학 농민 운동 2차 봉기','우금치 전투','1894.6'].includes(tag)) pos = 2;
+    }
+    if (pos === null) return null;
+    return { kind:'사건 사이', record:'사건 사이 ' + id, occ:o, anchors:[a,b], options:positions, answers:[positions[pos]] };
+  }
   // ---------- 기록 (브라우저에 저장, 키는 '보기 키|태그 종류') ----------
   const WRONG = 'hng-quiz-wrong2', RIGHT = 'hng-quiz-right';
   const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
@@ -224,6 +272,7 @@ HngContent.start(function () {
 
   // ---------- 시작 화면 ----------
   const settings = {
+    intervalOnly: false,
     eras: new Set(eras),
     rounds: new Set(allRounds),
     kinds: new Set(kinds.filter(k => k !== '시기' && k !== '사건')),
@@ -266,6 +315,13 @@ HngContent.start(function () {
     // 보기 문장에 답이 그대로 들어 있는 태그는 묻지 않는다 (예: "보안회가 ~" 의 단체: 보안회)
     const given = (vs, t) => vs.some(v => [...forms(v)].some(x => x.length >= 2 && t.includes(x)));
     item.occurrences.forEach(o => {
+      if (settings.intervalOnly && !review) {
+        if (settings.rounds.has(o.round) && o.tag?.length) {
+          const field = intervalField(o);
+          if (field) f.push(field);
+        }
+        return;
+      }
       if (!o.asks || !o.tag || !o.tag.length || (!review && !settings.kinds.has(o.asks))) return;
       if (!settings.rounds.has(o.round)) return;
       if (item.type !== 'image' && given(o.tag, norm(o.original_text))) return;
@@ -277,7 +333,7 @@ HngContent.start(function () {
   // 아직 맞히지 않은 문제(보기+태그)만. 틀렸던 것만 모드면 오답 기록에 있는 것만.
   function remaining(item, right, wrong) {
     return fieldsFor(item).filter(f => {
-      const k = qkey(item, f.kind);
+      const k = qkey(item, f.record || f.kind);
       if (settings.skipDone && (right[k] || 0) >= DONE) return false;
       if (settings.wrongOnly && !wrong[k]) return false;
       return true;
@@ -288,7 +344,7 @@ HngContent.start(function () {
     const wrong = loadWrong(), right = loadRight();
     return data.items.filter(it => {
       if (!settings.images && it.type === 'image') return false;
-      if (settings.order === 'freq' && it.count < 2) return false; // 자주 나온 보기 위주: 1번만 나온 보기는 뺀다
+      if (!settings.intervalOnly && settings.order === 'freq' && it.count < 2) return false;
       if (it.era && !settings.eras.has(it.era)) return false;
       if (!it.rounds.some(r => settings.rounds.has(r))) return false;
       if (settings.answeredOnly && !it.occurrences.some(o => o.is_answer && settings.rounds.has(o.round))) return false;
@@ -325,6 +381,8 @@ HngContent.start(function () {
         </section>
         <section class="item"><h3 class="sec"><span class="num">2.</span>무엇을 맞힐까?</h3>
       ${group('맞힐 태그', 'kinds', kinds, settings.kinds)}
+      <div class="row"><span class="label">시기 연습</span><label><input type="checkbox" id="intervalOnly" ${settings.intervalOnly?'checked':''}> 사건 사이 맞히기만</label></div>
+      <div class="row muted">기출의 두 사건을 기준으로 이전·사이·이후를 고릅니다. 태그와 빈도 설정은 적용하지 않습니다.</div>
         </section>
       </div><div>
         <section class="item"><h3 class="sec"><span class="num">3.</span>어떻게 낼까?</h3>
@@ -365,7 +423,7 @@ HngContent.start(function () {
         app.querySelector(`[data-sum="${g}"]`).textContent = summary(vals, sets[g], fmt);
       });
       const p = pool(), right = loadRight(), wrong = loadWrong();
-      const n = p.length, q = p.reduce((s, it) => s + new Set(remaining(it, right, wrong).map(f => f.kind)).size, 0);
+      const n = p.length, q = p.reduce((s, it) => s + new Set(remaining(it, right, wrong).map(f => f.record || f.kind)).size, 0);
       document.getElementById('poolInfo').textContent = `남은 문제 ${q}개 (보기 ${n}개)`;
       document.getElementById('start').disabled = !n;
     };
@@ -392,6 +450,7 @@ HngContent.start(function () {
     }));
     const bind = (id, fn) => document.getElementById(id).addEventListener('input', e => { fn(e.target); info(); });
     bind('images', t => settings.images = t.checked);
+    bind('intervalOnly', t => settings.intervalOnly = t.checked);
     bind('wrongOnly', t => settings.wrongOnly = t.checked);
     bind('skipDone', t => settings.skipDone = t.checked);
     bind('answeredOnly', t => settings.answeredOnly = t.checked);
@@ -429,6 +488,15 @@ HngContent.start(function () {
   function startQuiz(items) {
     let list = [...items];
     const last = settings.oldFirst ? lastSolved() : null;
+    if (settings.intervalOnly) {
+      const right = loadRight(), wrong = loadWrong();
+      const entries = shuffle(items.flatMap(item => remaining(item, right, wrong).map(field => ({item, field}))));
+      const time = x => last(qkey(x.item, x.field.record));
+      if (last) entries.sort((a,b) => time(a) - time(b));
+      quiz = { list: entries.slice(0, settings.count || entries.length), i:0, results:[] };
+      renderQuestion();
+      return;
+    }
     // 같은 순위(안 푼 보기끼리 등)에서는 앞에서 정한 순서를 그대로 둔다
     const oldFirst = () => { if (last) list.sort((a, b) => last(a.key) - last(b.key)); };
     if (settings.order === 'freq') {
@@ -448,7 +516,7 @@ HngContent.start(function () {
     const right = loadRight(), wrong = loadWrong();
     list = list.map(item => { 
       let f = remaining(item, right, wrong);
-      if (last) { const t = f.map(x => last(qkey(item, x.kind))), m = Math.min(...t); f = f.filter((_, n) => t[n] === m); } // 태그도 안 푼 것, 오래된 것부터
+      if (last) { const t = f.map(x => last(qkey(item, x.kind))), m = Math.min(...t); f = f.filter((_, n) => t[n] === m); }
       return { item, field: f[Math.floor(Math.random() * f.length)] }; });
     quiz = { list, i: 0, results: [] };
     renderQuestion();
@@ -485,12 +553,13 @@ HngContent.start(function () {
     app.innerHTML = `<div class="card">
       <div class="meter"><i style="width:${(quiz.i + 1) / quiz.list.length * 100}%"></i></div>
       <div class="progress">${mine(it)}<span>${[...new Set(it.occurrences.map(o => o.round))].sort((x, y) => x - y).join(', ')}회</span><span class="page-no" title="${quiz.list.length}문제 중 ${quiz.i + 1}번째"><span>${quiz.i + 1}</span><span>${quiz.list.length}</span></span></div>
-      <div class="ask"><span class="num qno">${quiz.i + 1}.</span><span class="txt">다음 ${it.type === 'image' ? '그림' : '보기'}에 해당하는 <u>${esc(cur.field.kind)}</u>${josa(cur.field.kind)} ${cur.field.kind === ERA_FIELD ? '고르시오' : '쓰시오'}.</span><span class="pt">[출제 ${it.count}번]</span></div>
+      <div class="ask"><span class="num qno">${quiz.i + 1}.</span><span class="txt">${cur.field.anchors ? '다음 사실이 있었던 <u>시기</u>를 고르시오.' : `다음 ${it.type === 'image' ? '그림' : '보기'}에 해당하는 <u>${esc(cur.field.kind)}</u>${josa(cur.field.kind)} ${cur.field.kind === ERA_FIELD ? '고르시오' : '쓰시오'}.`}</span><span class="pt">[출제 ${it.count}번]</span></div>
       <div class="stem passage">${stem}</div>
       <form id="qform" autocomplete="off">
+        ${cur.field.anchors ? `<p>(가) ${esc(cur.field.anchors[0])}<br>(나) ${esc(cur.field.anchors[1])}</p>` : ''}
         ${fields.map((f, n) => `<div class="field" data-n="${n}"><div class="name">답</div><div class="body">
-          ${f.kind === ERA_FIELD
-            ? `<div class="eras">${eras.map(e => `<button type="button" data-era="${esc(e)}">${esc(e)}</button>`).join('')}</div>`
+          ${f.options || f.kind === ERA_FIELD
+            ? `<div class="eras">${(f.options || eras).map(e => `<button type="button" data-era="${esc(e)}">${esc(e)}</button>`).join('')}</div>`
             : `<input type="text" name="f${n}" placeholder="${esc(f.kind)} 이름">`}
           <div class="verdict"></div></div></div>`).join('')}
         <div class="actions">
@@ -513,20 +582,22 @@ HngContent.start(function () {
     document.getElementById('qform').addEventListener('submit', e => {
       e.preventDefault();
       if (quiz.answered) { next(); return; }
+      if (cur.field.options && !eraPick) { app.querySelector('.eras button').focus(); return; }
       quiz.answered = true;
       const res = fields.map((f, n) => {
-        const input = f.kind === ERA_FIELD ? eraPick : app.querySelector(`[name=f${n}]`).value;
-        const ok = f.kind === ERA_FIELD ? input === f.answers[0] : isCorrect(input, f.answers);
+        const select = f.options || f.kind === ERA_FIELD;
+        const input = select ? eraPick : app.querySelector(`[name=f${n}]`).value;
+        const ok = select ? input === f.answers[0] : isCorrect(input, f.answers);
         const box = app.querySelector(`.field[data-n="${n}"]`);
         const v = box.querySelector('.verdict');
         markAnswer(v, ok, f.answers.join(', '));
-        if (f.kind !== ERA_FIELD) box.querySelector('input').readOnly = true;
+        if (!select) box.querySelector('input').readOnly = true;
         else app.querySelectorAll('.eras button').forEach(b => { if (b.dataset.era === f.answers[0]) b.style.background = 'var(--ok-bg)'; });
-        return { kind: f.kind, input, ok, answers: f.answers };
+        return { kind: f.anchors ? '(가) ' + f.anchors[0] + ' · (나) ' + f.anchors[1] : f.kind, input, ok, answers: f.answers };
       });
       const allOk = res.every(r => r.ok);
       markNumber(allOk);
-      const k = qkey(it, cur.field.kind), w = loadWrong(), rt = loadRight(), ms = loadMisses();
+      const k = qkey(it, cur.field.record || cur.field.kind), w = loadWrong(), rt = loadRight(), ms = loadMisses();
       if (allOk) { delete w[k]; rt[k] = (rt[k] || 0) + 1; } else { w[k] = (w[k] || 0) + 1; delete rt[k]; ms[k] = (ms[k] || 0) + 1; }
       saveWrong(w); saveRight(rt); saveMisses(ms);
       const seen = load(SEEN); seen[k] = (seen[k] || 0) + 1; save(SEEN, seen); // 푼 횟수 (통계의 '내 오답 0번' 표시용)
