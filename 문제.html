@@ -37,6 +37,11 @@
   .bar { display:flex; gap:8px; align-items:center; justify-content:space-between; border-top:3px solid var(--red); padding:10px 0; }
   .answer { display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; margin-bottom:6px; padding-top:10px; border-top:1px solid var(--box-line); font-family:var(--serif); font-size:21px; font-weight:800; color:var(--pen); }
   .answer .asks { font-size:14px; font-weight:400; }
+  .timeline { padding:8px 0; border-block:1px solid var(--line); font-size:13px; }
+  .sequence { display:flex; align-items:center; justify-content:space-evenly; margin-top:4px; color:var(--muted); }
+  .period { min-width:0; flex:1; text-align:center; font-size:12px; line-height:1.35; }
+  .period div { color:var(--text); font-size:19px; }
+  .period b { color:var(--pen); }
   .choice { display:flex; gap:8px; align-items:baseline; padding:9px 10px; }
   .choice .no { flex:none; }
   .choice.ans { background:var(--box2); }
@@ -124,6 +129,42 @@ HngContent.start(function () {
     if (qs[i]) go(qs[i].round + '-' + qs[i].number);
   }
 
+  // 연도·월·연대·기간을 월 단위 범위로 비교한다. 겹치는 기간에는 순위를 매기지 않는다.
+  function dateRange(tag) {
+    const m = /^(\d{3,4})(?:\.(\d{1,2})|~(\d{3,4})|년대( 후반)?)?$/.exec(tag);
+    if (!m) return null;
+    const year = Number(m[1]), month = Number(m[2]);
+    if (month) return [year*12 + month-1, year*12 + month-1];
+    const end = m[3] ? Number(m[3]) : year + (tag.includes('년대') ? 9 : 0);
+    return [(year + (m[4] ? 5 : 0))*12, end*12 + 11];
+  }
+  function timeline(q) {
+    if (q.asks !== '시기' || !q.tags) return '';
+    const dated = [], unknown = [];
+    q.choices.forEach((_, i) => {
+      const ranges = (q.tags[i] || []).map(dateRange);
+      if (!ranges.length || ranges.includes(null)) { unknown.push(MARK[i]); return; }
+      dated.push({ i, start:Math.min(...ranges.map(r=>r[0])), end:Math.max(...ranges.map(r=>r[1])) });
+    });
+    if (dated.length < 2) return '';
+    const groups = [];
+    for (const row of dated.sort((a,b)=>a.start-b.start)) {
+      const last = groups.at(-1);
+      if (!last || row.start > last.end) groups.push({...row, indices:[row.i]});
+      else { last.end = Math.max(last.end,row.end); last.indices.push(row.i); }
+    }
+    const cells = groups.map(({start,end,indices}) => {
+      const a = Math.floor(start/12), b = Math.floor(end/12);
+      const label = start===end ? a+'.'+(start%12+1) : a===b ? a : a+'~'+b;
+      const nums = indices.map(i => i+1 === q.answer ? `<b>${MARK[i]}</b>` : MARK[i]).join('');
+      return `<div class="period"><div>${nums}</div>${label}</div>`;
+    });
+    return `<section class="timeline"><strong>보기 시간순</strong>
+      <div class="sequence">${cells.join('<span>→</span>')}</div>
+      ${groups.some(g=>g.indices.length>1) ? '<div class="muted">시기가 겹치는 보기는 함께 표시했습니다.</div>' : ''}
+      ${unknown.length ? `<div class="muted">순서 미확정 ${unknown.join(' ')}</div>` : ''}</section>`;
+  }
+
   function render() {
     const q = current();
     setAnswer(false);
@@ -147,6 +188,7 @@ HngContent.start(function () {
     $('paper').scrollTop = 0;
     $('ans').innerHTML = `
           <div class="answer">정답 ${MARK[q.answer - 1]}${q.asks ? `<span class="asks" data-kind="${esc(q.asks)}">이 문제가 묻는 것: <b>${esc(q.asks)}</b></span>` : ''}</div>
+          ${timeline(q)}
           ${choices}`;
     const box0 = $('qbox'), fail = t => { box0.innerHTML = `<div class="empty">${esc(t)}</div>`; };
     HngContent.question(q.round, q.number).then(src => {
