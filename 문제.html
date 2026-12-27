@@ -7,20 +7,35 @@
 <link rel="stylesheet" href="theme.css?v=1217k">
 <script src="theme.js?v=1217k"></script>
 <style>
-  main { max-width:800px; margin:0 auto; padding:22px 24px 50px; }
+  main { width:100%; max-width:1060px; margin:0 auto; padding:26px 24px 18px; }
+  aside { display:flex; flex-direction:column; min-width:0; background:var(--bg); }
+  aside > * { flex:none; }
+  #ans, .nums { flex:0 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; }
+  #ans { margin-top:12px; }
+  #reveal { min-height:42px; }
+  #reveal::after { content:" (Space)"; white-space:pre; }
+  @media (min-width:851px) {
+    body { height:100vh; height:100dvh; display:flex; flex-direction:column; }
+    main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 324px; grid-template-rows:minmax(0,1fr); gap:22px; }
+    #paper { overflow:auto; }
+    aside { padding-left:20px; border-left:1px solid var(--box-line); overflow:auto; }
+    aside:has(#ans:not([hidden])) .nums { display:none; }
+    aside .nums { min-height:54px; }
+    aside #ans { min-height:72px; }
+  }
   .pick { display:flex; gap:8px; align-items:center; margin-bottom:14px; }
   .pick select { font-size:17px; font-weight:700; height:38px; }
   .spacer { flex:1; }
   /* 답안지(OMR) 모양 문항 번호 */
-  .nums { display:flex; flex-wrap:wrap; gap:7px 6px; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--box-line); }
+  .nums { display:flex; flex-wrap:wrap; gap:7px 6px; margin-top:14px; padding:14px 0; border-top:1px solid var(--box-line); }
   .nums a { width:24px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--red); border-radius:12px; color:var(--red); text-decoration:none; font-family:var(--num); font-size:14px; }
   .nums a:hover { background:var(--no-bg); }
   .nums a.cur { background:var(--text); border-color:var(--text); color:var(--card); font-weight:700; }
   .qimg { display:block; width:100%; max-width:663px; margin:0 auto; background:#fff; }
   :root[data-theme=light] .qimg { mix-blend-mode:multiply; }
   :root[data-theme=dark] .qimg { border:12px solid #fff; filter:brightness(.88); }
-  .bar { display:flex; gap:8px; align-items:center; margin-top:20px; }
-  .answer { display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; margin:22px 0 6px; padding-top:16px; border-top:1px solid var(--box-line); font-family:var(--serif); font-size:21px; font-weight:800; color:var(--pen); }
+  .bar { display:flex; gap:8px; align-items:center; justify-content:space-between; border-top:3px solid var(--red); padding:10px 0; }
+  .answer { display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; margin-bottom:6px; padding-top:10px; border-top:1px solid var(--box-line); font-family:var(--serif); font-size:21px; font-weight:800; color:var(--pen); }
   .answer .asks { font-size:14px; font-weight:400; }
   .choice { display:flex; gap:8px; align-items:baseline; padding:9px 10px; }
   .choice .no { flex:none; }
@@ -32,14 +47,25 @@
   .choice .st { flex:none; font-family:var(--sans); font-size:13px; color:var(--muted); }
   .choice img { max-height:70px; border:1px solid var(--box-line); background:#fff; vertical-align:middle; }
   .empty { padding:40px; text-align:center; color:var(--muted); }
-  @media (max-width:640px) {
-    main { padding:14px 14px 36px; }
-    .nums { flex-wrap:nowrap; overflow-x:auto; padding-bottom:12px; gap:8px; }
+  .choice img { max-width:100%; }
+  .choice { flex-wrap:wrap; }
+  .choice .txt { flex-basis:calc(100% - 30px); }
+  .choice .st { width:100%; padding-left:24px; }
+  @media (max-width:850px) {
+    main { padding:14px 14px 0; }
+    aside { position:sticky; bottom:0; padding:8px 0 max(8px,env(safe-area-inset-bottom)); max-height:80dvh; overflow:auto; }
+    .nums { order:-1; flex:none; flex-wrap:nowrap; padding:6px 0; gap:8px; margin:0; border-top:3px solid var(--red); }
     .nums a { flex:none; width:32px; height:42px; border-radius:16px; font-size:16px; }
-    .bar .page-no { display:none; }
-    .choice { flex-wrap:wrap; }
-    .choice .txt { flex-basis:calc(100% - 30px); }
-    .choice .st { width:100%; padding-left:24px; }
+    .bar, #reveal::after { display:none; }
+    aside .pick { margin:0; gap:5px; }
+    .pick button { padding:8px 6px; min-height:42px; }
+    .pick .spacer { display:none; }
+    #reveal { flex:1; white-space:nowrap; }
+    #ans { order:-2; max-height:34dvh; margin:0 0 6px; }
+  }
+  @media (max-width:359px) {
+    .pick button { font-size:13px; padding-inline:4px; }
+    .pick select { padding:0 2px; font-size:16px; }
   }
 </style>
 </head>
@@ -51,8 +77,14 @@
   <button type="button" class="theme-btn" data-theme-toggle>☾ 어둡게</button>
 </header>
 <main>
-  <div class="pick"><select id="round" aria-label="회차"></select><span class="spacer"></span><button id="prev">← 이전</button><button id="next">다음 →</button></div>
-  <div id="app"></div>
+  <div id="paper" tabindex="0" role="region" aria-label="문제지"></div>
+  <aside aria-label="문항 이동 및 정답">
+    <div class="bar"></div>
+    <div class="pick"><select id="round" aria-label="회차"></select><span class="spacer"></span><button id="prev">← 이전</button><button id="next">다음 →</button></div>
+    <button class="primary" id="reveal" aria-controls="ans">정답 보기</button>
+    <nav class="nums" aria-label="문항 번호"></nav>
+    <div id="ans" tabindex="0" hidden></div>
+  </aside>
 </main>
 <script src="choices_index.js"></script>
 <script src="gist_sync.js?v=1217k"></script>
@@ -73,6 +105,14 @@ HngContent.start(function () {
   $('round').addEventListener('change', e => go(Number(e.target.value) + '-1'));
   $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
+  $('reveal').addEventListener('click', toggle);
+  const compact = matchMedia('(max-width:850px)');
+  function placeButton() {
+    if (compact.matches) $('next').before($('reveal'));
+    else document.querySelector('.pick').after($('reveal'));
+  }
+  compact.addEventListener('change', placeButton);
+  placeButton();
 
   function current() {
     const id = decodeURIComponent(location.hash.slice(1));
@@ -86,7 +126,7 @@ HngContent.start(function () {
 
   function render() {
     const q = current();
-    revealed = false;
+    setAnswer(false);
     $('round').value = q.round;
     const i = qs.indexOf(q);
     $('prev').disabled = i <= 0;
@@ -101,21 +141,13 @@ HngContent.start(function () {
       const tg = q.tags && q.tags[n] && q.tags[n].length ? `<div class="tg" data-kind="${esc(kind)}">${esc(kind)}: ${esc(q.tags[n].join(', '))}</div>` : '';
       return `<div class="choice ${q.answer === n + 1 ? 'ans' : ''}"><span class="no">${MARK[n]}</span><span class="txt">${body}${tg}</span><span class="st">${st}</span></div>`;
     }).join('');
-    $('app').innerHTML = `
-      <div class="nums">${same.map(x => `<a href="#${x.round}-${x.number}" class="${x === q ? 'cur' : ''}">${x.number}</a>`).join('')}</div>
-      <div class="card">
-        <div id="qbox"><div class="empty">문항 그림을 불러오는 중이에요…</div></div>
-        <div class="bar">
-          <span class="page-no"><span>${q.number}</span><span>${same.length}</span></span><span class="muted">${q.round}회 ${q.number}번 [${q.points}점]</span>
-          <span class="spacer"></span>
-          <button class="primary" id="reveal">정답 보기 (Space)</button>
-        </div>
-        <div id="ans" hidden>
+    document.querySelector('.nums').innerHTML = same.map(x => `<a href="#${x.round}-${x.number}" class="${x === q ? 'cur' : ''}">${x.number}</a>`).join('');
+    document.querySelector('.bar').innerHTML = `<b>${q.round}회 ${q.number}번 [${q.points}점]</b><span class="page-no"><span>${q.number}</span><span>${same.length}</span></span>`;
+    $('paper').innerHTML = '<div id="qbox"><div class="empty">문항 그림을 불러오는 중이에요…</div></div>';
+    $('paper').scrollTop = 0;
+    $('ans').innerHTML = `
           <div class="answer">정답 ${MARK[q.answer - 1]}${q.asks ? `<span class="asks" data-kind="${esc(q.asks)}">이 문제가 묻는 것: <b>${esc(q.asks)}</b></span>` : ''}</div>
-          ${choices}
-        </div>
-      </div>`;
-    $('reveal').addEventListener('click', toggle);
+          ${choices}`;
     const box0 = $('qbox'), fail = t => { box0.innerHTML = `<div class="empty">${esc(t)}</div>`; };
     HngContent.question(q.round, q.number).then(src => {
       const im = new Image();
@@ -125,12 +157,16 @@ HngContent.start(function () {
     }, e => fail(e.message));
     window.scrollTo(0, 0);
     const cur = document.querySelector('.nums a.cur'), box = document.querySelector('.nums');
-    box.scrollLeft = cur.offsetLeft - box.offsetLeft - box.clientWidth / 2; // 좁은 화면: 지금 번호가 보이게
+    box.scrollLeft = cur.offsetLeft - box.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2;
+    box.scrollTop = cur.offsetTop - box.offsetTop - (box.clientHeight - cur.offsetHeight) / 2;
   }
-  function toggle() {
-    revealed = !revealed;
+  function toggle() { setAnswer(!revealed); }
+  function setAnswer(open) {
+    revealed = open;
     $('ans').hidden = !revealed;
-    $('reveal').textContent = revealed ? '정답 가리기 (Space)' : '정답 보기 (Space)';
+    if (revealed) $('ans').scrollTop = 0;
+    $('reveal').textContent = revealed ? '정답 가리기' : '정답 보기';
+    $('reveal').setAttribute('aria-expanded', String(open));
   }
 
   document.addEventListener('keydown', e => {
