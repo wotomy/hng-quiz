@@ -16,3 +16,4 @@
 !/tag_order.js
 !/answer_aliases.js
 !/build_bundle.py
+!/publish-content.mjs
